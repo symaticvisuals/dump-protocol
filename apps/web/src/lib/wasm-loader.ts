@@ -1,5 +1,5 @@
 // Template WASM loader for crypto operations
-let wasmModule: any = null;
+let wasmModule: typeof import('wasm') | null = null;
 
 export async function loadWasmModule() {
   if (wasmModule) {

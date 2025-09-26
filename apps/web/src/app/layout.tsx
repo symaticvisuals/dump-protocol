@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
 import { ThemeProvider } from "next-themes";
+import { Inter } from "next/font/google";
+import Link from "next/link";
 import { cn } from "shared-ui";
+import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -11,7 +12,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Secure Dump Universal - Template",
-  description: "Universal secure data dumping platform with blockchain verification",
+  description:
+    "Universal secure data dumping platform with blockchain verification",
   keywords: ["blockchain", "security", "data", "encryption", "web3"],
 };
 
@@ -22,25 +24,30 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn("min-h-screen bg-background font-sans antialiased", inter.variable)}>
+      <body
+        className={cn(
+          "bg-background min-h-screen font-sans antialiased",
+          inter.variable
+        )}
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <div className="relative flex min-h-screen flex-col">
-            <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-              <div className="container flex h-14 max-w-screen-2xl items-center">
+          <div className="relative flex flex-col min-h-screen">
+            <header className="top-0 z-50 sticky bg-background/95 supports-[backdrop-filter]:bg-background/60 backdrop-blur border-b border-border/40 w-full">
+              <div className="flex items-center max-w-screen-2xl h-14 container">
                 <nav className="flex items-center space-x-4 lg:space-x-6">
-                  <a className="mr-6 flex items-center space-x-2" href="/">
-                    <span className="font-bold sm:inline-block">
+                  <Link className="flex items-center space-x-2 mr-6" href="/">
+                    <span className="sm:inline-block font-bold">
                       Secure Dump Universal
                     </span>
-                  </a>
+                  </Link>
                 </nav>
-                <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
-                  <div className="w-full flex-1 md:w-auto md:flex-none">
+                <div className="flex flex-1 justify-between md:justify-end items-center space-x-2">
+                  <div className="flex-1 md:flex-none w-full md:w-auto">
                     {/* Navigation items will go here */}
                   </div>
                 </div>

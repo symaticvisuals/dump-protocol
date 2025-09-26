@@ -15,11 +15,10 @@
     "jsx": "react-jsx",
     "declaration": true,
     "outDir": "dist",
-    "rootDir": "."
+    "rootDir": "src"
   },
   "include": [
-    "src/**/*",
-    "components/**/*"
+    "src/**/*"
   ],
   "exclude": ["node_modules", "dist"]
 }
