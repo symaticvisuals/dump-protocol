@@ -62,3 +62,6 @@ packages/wasm/pkg-node/
 # Temporary folders
 tmp/
 temp/
+
+
+CLAUDE.md
