@@ -663,15 +663,10 @@ export default function Home() {
                   <DragUpload
                     onFilesSelected={handleFilesSelected}
                     multiple={true}
-                    maxFiles={5}
                     maxSize={50 * 1024 * 1024}
-                    accept="image/*,.pdf,.txt,.json,.csv"
                     showPreview={true}
                     previewFiles={files}
                     onRemoveFile={handleRemoveFile}
-                    loading={isDumpingInProgress}
-                    uploadProgress={0}
-                    size="lg"
                   />
 
                   {files.length > 0 && (
@@ -1080,16 +1075,12 @@ export default function Home() {
 
   return (
     <div className="flex bg-gradient-to-br from-background via-background/95 to-background/90 min-h-screen">
-      {/* Background Elements */}
-      <div className="absolute inset-0 bg-grid-slate-100 dark:bg-grid-slate-700/25 [mask-image:linear-gradient(0deg,white,rgba(255,255,255,0.6))] dark:[mask-image:linear-gradient(0deg,rgba(255,255,255,0.1),rgba(255,255,255,0.5))]" />
-      <div className="top-0 right-0 -z-10 absolute bg-gradient-to-br from-primary/10 to-purple-500/10 opacity-70 blur-3xl rounded-full w-96 h-96" />
-      <div className="bottom-0 left-0 -z-10 absolute bg-gradient-to-tr from-blue-500/10 to-primary/10 opacity-70 blur-3xl rounded-full w-96 h-96" />
-
       {/* Sidebar */}
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
-        className="top-0 sticky h-screen"
+        expandedWidthClass="w-96"
+        className="top-0 sticky h-auto"
       >
         <Navigation
           items={navigationItems}

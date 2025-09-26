@@ -4,7 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "dev:ui": "pnpm --filter shared-ui dev",
+    "dev:all": "pnpm --parallel --filter web --filter shared-ui dev",
     "build": "pnpm --filter web build",
+    "build:ui": "pnpm --filter shared-ui build",
     "start": "pnpm --filter web start",
     "lint": "pnpm --filter web lint",
     "build:wasm": "pnpm --filter wasm build",

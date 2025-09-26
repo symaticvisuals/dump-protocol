@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "../utils";
+import { Button } from "./button";
 
 interface NavigationItem {
   name: string;
@@ -7,52 +8,75 @@ interface NavigationItem {
   icon: React.ReactNode;
   badge?: string;
   active?: boolean;
+  description?: string;
 }
 
 interface NavigationProps {
   items: NavigationItem[];
   onItemClick?: (item: NavigationItem) => void;
+  variant?: "sidebar" | "compact";
+  className?: string;
 }
 
 const Navigation = React.forwardRef<HTMLDivElement, NavigationProps>(
-  ({ items, onItemClick, ...props }, ref) => {
+  ({ items, onItemClick, variant = "sidebar", className, ...props }, ref) => {
     return (
-      <nav 
+      <nav
         ref={ref}
-        className="flex flex-col space-y-1 p-4"
+        className={cn(
+          "flex flex-col space-y-1",
+          variant === "sidebar" ? "p-4" : "p-2",
+          className
+        )}
         {...props}
       >
-        {items.map((item, index) => (
-          <button
+        {items.map((item) => (
+          <Button
             key={item.name}
+            variant="ghost"
             onClick={() => onItemClick?.(item)}
             className={cn(
-              "flex items-center justify-between px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 group",
+              "group flex justify-between items-center rounded-lg w-full transition-all",
+              variant === "sidebar" ? "px-4 py-3" : "px-3 py-2",
               item.active
-                ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                ? "bg-primary/10 text-primary border border-primary/20 shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent/50 border border-transparent"
             )}
           >
-            <div className="flex items-center space-x-3">
-              <div className={cn(
-                "flex items-center justify-center w-5 h-5 transition-transform duration-200",
-                item.active ? "scale-110" : "group-hover:scale-105"
-              )}>
+            <div className="flex items-center space-x-3 min-w-0">
+              <div
+                className={cn(
+                  "flex justify-center items-center transition-all duration-200",
+                  variant === "sidebar" ? "w-5 h-5" : "w-4 h-4",
+                  item.active
+                    ? "text-primary scale-110"
+                    : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"
+                )}
+              >
                 {item.icon}
               </div>
-              <span>{item.name}</span>
+              <div className="flex flex-col flex-1 items-start min-w-0">
+                <span className="truncate">{item.name}</span>
+                {item.description && variant === "sidebar" && (
+                  <span className="text-muted-foreground text-xs truncate">
+                    {item.description}
+                  </span>
+                )}
+              </div>
             </div>
             {item.badge && (
-              <span className={cn(
-                "px-2 py-1 text-xs font-semibold rounded-full",
-                item.active
-                  ? "bg-primary-foreground/20 text-primary-foreground"
-                  : "bg-primary/10 text-primary"
-              )}>
+              <span
+                className={cn(
+                  "px-2 py-1 rounded-full font-medium text-xs",
+                  item.active
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
+                )}
+              >
                 {item.badge}
               </span>
             )}
-          </button>
+          </Button>
         ))}
       </nav>
     );
