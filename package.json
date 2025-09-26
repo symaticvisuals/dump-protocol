@@ -1,0 +1,24 @@
+{
+  "name": "secure-dump-universal",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "start": "pnpm --filter web start",
+    "lint": "pnpm --filter web lint",
+    "build:wasm": "pnpm --filter wasm build",
+    "build:contracts": "pnpm --filter contracts build",
+    "test": "pnpm run --parallel test",
+    "clean": "pnpm --parallel clean"
+  },
+  "packageManager": "pnpm@9.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
+  "dependencies": {
+    "typescript": "^5.9.2"
+  }
+}

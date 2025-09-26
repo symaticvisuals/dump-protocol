@@ -1,0 +1,20 @@
+{
+  "name": "wasm",
+  "version": "0.1.0",
+  "description": "WebAssembly crypto utilities for secure data dumping",
+  "main": "pkg/wasm.js",
+  "types": "pkg/wasm.d.ts",
+  "files": [
+    "pkg/"
+  ],
+  "scripts": {
+    "build": "wasm-pack build --target web --out-dir pkg",
+    "build:nodejs": "wasm-pack build --target nodejs --out-dir pkg-node",
+    "clean": "rm -rf pkg pkg-node target"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/secure-dump-universal"
+  },
+  "license": "MIT"
+}
