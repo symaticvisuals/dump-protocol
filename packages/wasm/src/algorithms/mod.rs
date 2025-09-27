@@ -10,6 +10,9 @@
 /// Secure JSON metadata destruction algorithm
 pub mod metadata_dump;
 
+/// Secure text-based file destruction algorithm
+pub mod text_dump_a;
+
 // Future algorithm modules will be added here:
 // pub mod secure_shred;
 // pub mod crypto_wipe;
@@ -95,6 +98,7 @@ impl AlgorithmRegistry {
     pub fn get_available_algorithms() -> Vec<&'static str> {
         vec![
             "metadata_dump",
+            "text_dump_a",
             // Future algorithms will be listed here
         ]
     }
@@ -114,6 +118,21 @@ impl AlgorithmRegistry {
                     "Tamper-evident audit trails".to_string(),
                     "Platform risk detection".to_string(),
                     "Streaming mode for large files".to_string(),
+                ],
+            }),
+            "text_dump_a" => Some(AlgorithmInfo {
+                name: "text_dump_a".to_string(),
+                version: "1.0.0".to_string(),
+                description: "Secure text-based file destruction with linguistic pattern removal and AES-256-CTR overwriting".to_string(),
+                supported_file_types: vec![".txt".to_string(), ".md".to_string(), ".log".to_string(), ".csv".to_string()],
+                security_levels: vec!["Low".to_string(), "Medium".to_string(), "High".to_string()],
+                features: vec![
+                    "Linguistic pattern destruction".to_string(),
+                    "AES-256-CTR cryptographic overwriting".to_string(),
+                    "Character/word/sentence level transformations".to_string(),
+                    "Homoglyph substitution".to_string(),
+                    "Streaming mode for large files".to_string(),
+                    "Tamper-evident audit trails".to_string(),
                 ],
             }),
             _ => None,
@@ -138,6 +157,9 @@ impl AlgorithmRegistry {
     pub fn get_recommended_algorithm(file_path: &str) -> Option<&'static str> {
         if file_path.ends_with(".metadata.json") {
             Some("metadata_dump")
+        } else if file_path.ends_with(".txt") || file_path.ends_with(".md") || 
+                 file_path.ends_with(".log") || file_path.ends_with(".csv") {
+            Some("text_dump_a")
         } else {
             None
         }
@@ -224,7 +246,8 @@ mod tests {
     #[test]
     fn test_file_support() {
         assert!(AlgorithmRegistry::is_file_supported("test.metadata.json"));
-        assert!(!AlgorithmRegistry::is_file_supported("test.txt"));
+        assert!(AlgorithmRegistry::is_file_supported("test.txt"));
+        assert!(!AlgorithmRegistry::is_file_supported("test.bin"));
     }
     
     #[test]
@@ -233,6 +256,9 @@ mod tests {
         assert_eq!(algo, Some("metadata_dump"));
         
         let algo = AlgorithmRegistry::get_recommended_algorithm("data.txt");
+        assert_eq!(algo, Some("text_dump_a"));
+        
+        let algo = AlgorithmRegistry::get_recommended_algorithm("data.bin");
         assert_eq!(algo, None);
     }
 }

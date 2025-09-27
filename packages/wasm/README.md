@@ -27,23 +27,40 @@ A production-grade, secure destruction algorithm for `.metadata.json` files impl
 - **Phase 4**: Cryptographic Sanitization (3-pass overwrite)
 - **Phase 5**: Resource Cleanup
 
+### 2. Text Dump A (`text_dump_a`)
+
+A production-grade, secure destruction algorithm for text-based files implementing Algorithm A with a three-phase process:
+
+- **Phase 1**: Linguistic Pattern Destruction - Remove character/word/sentence patterns
+- **Phase 2**: AES-256-CTR Cryptographic Overwrite - Multiple-pass cryptographic overwriting
+- **Phase 3**: Multi-pass Verification & Cleanup - Verify erasure and cleanup resources
+
+**Features:**
+- Character-level transformations (homoglyph substitution, case randomization)
+- Word-level destruction (boundary breaking, frequency flattening)
+- Sentence-level scrambling (order inversion, punctuation breaking)
+- AES-256-CTR with 3-7 passes depending on security level
+- Streaming mode for large files (>1GB)
+- Tamper-evident audit trails
+
 ## Usage
 
 ### Direct API Usage
 
+**JSON Metadata Destruction:**
 ```rust
-use wasm::{destroy_json_metadata, SecurityLevel, DestroyConfig};
+use wasm::{destroy_json_metadata, MetadataSecurityLevel, MetadataDestroyConfig};
 use std::path::Path;
 
 // Basic usage
 let result = destroy_json_metadata(
     Path::new("sensitive.metadata.json"),
-    SecurityLevel::High,
+    MetadataSecurityLevel::High,
     None
 )?;
 
 // Advanced configuration
-let config = DestroyConfig {
+let config = MetadataDestroyConfig {
     overwrite_passes: Some(5),
     verify_writes: true,
     force: false,
@@ -53,47 +70,115 @@ let config = DestroyConfig {
 
 let result = destroy_json_metadata(
     Path::new("large_file.metadata.json"),
-    SecurityLevel::High,
+    MetadataSecurityLevel::High,
     Some(config)
 )?;
 
 println!("Destruction successful! HMAC: {}", result.tamper_evident_hmac.unwrap());
 ```
 
+**Text File Destruction:**
+```rust
+use wasm::{LinguisticDestructionBuilder, TextSecurityLevel, LinguisticDepth, TextDestroyConfig};
+use std::path::Path;
+
+// Basic usage
+let builder = LinguisticDestructionBuilder::new();
+let result = builder.destroy_file(Path::new("sensitive.txt"))?;
+
+// Advanced configuration
+let config = TextDestroyConfig {
+    security_level: TextSecurityLevel::High,
+    linguistic_depth: LinguisticDepth::Deep,
+    pass_count: Some(7),
+    verify_hash_between_passes: true,
+    streaming_threshold: 1024 * 1024 * 1024, // 1GB
+    language_focus: Some("en".to_string()),
+    ..Default::default()
+};
+
+let builder = LinguisticDestructionBuilder::with_config(config);
+let result = builder.destroy_file(Path::new("large_text_file.log"))?;
+
+println!("Text destruction successful! Pattern score reduced from {} to {}", 
+    result.linguistic_metrics_before.pattern_score,
+    result.linguistic_metrics_after.pattern_score);
+```
+
 ### WASM Interface
 
+**JSON Metadata Destruction:**
 ```javascript
-import init, { MetadataDestructor, get_available_algorithms, get_algorithm_info } from './wasm_pkg';
+import init, { MetadataDestructor, TextDestructor, get_available_algorithms, get_algorithm_info } from './wasm_pkg';
 
 async function main() {
     await init();
     
     // Check available algorithms
     const algorithms = get_available_algorithms();
-    console.log('Available algorithms:', algorithms);
+    console.log('Available algorithms:', algorithms); // ["metadata_dump", "text_dump_a"]
     
     // Get algorithm info
-    const info = get_algorithm_info('metadata_dump');
-    console.log('Algorithm info:', JSON.parse(info));
+    const metadataInfo = get_algorithm_info('metadata_dump');
+    console.log('Metadata algorithm info:', JSON.parse(metadataInfo));
     
-    // Create destructor with custom config
-    const config = {
+    // Create metadata destructor
+    const metadataConfig = {
         overwrite_passes: 3,
         verify_writes: true,
         force: false,
         max_retries: 3
     };
     
-    const destructor = MetadataDestructor.with_config(JSON.stringify(config));
+    const metadataDestructor = MetadataDestructor.with_config(JSON.stringify(metadataConfig));
     
-    // Destroy a file
+    // Destroy a metadata file
     try {
-        const report = destructor.destroy_file('/path/to/file.metadata.json', 2); // High security
+        const report = metadataDestructor.destroy_file('/path/to/file.metadata.json', 2); // High security
         const result = JSON.parse(report);
-        console.log('Destruction completed:', result.success);
+        console.log('Metadata destruction completed:', result.success);
         console.log('HMAC:', result.tamper_evident_hmac);
     } catch (error) {
-        console.error('Destruction failed:', error);
+        console.error('Metadata destruction failed:', error);
+    }
+}
+```
+
+**Text File Destruction:**
+```javascript
+async function destroyTextFile() {
+    await init();
+    
+    // Get text algorithm info
+    const textInfo = get_algorithm_info('text_dump_a');
+    console.log('Text algorithm info:', JSON.parse(textInfo));
+    
+    // Create text destructor
+    const textConfig = {
+        security_level: "High",
+        linguistic_depth: "Deep",
+        pass_count: 7,
+        verify_hash_between_passes: true,
+        language_focus: "en"
+    };
+    
+    const textDestructor = TextDestructor.with_config(JSON.stringify(textConfig));
+    
+    // Configure specific settings
+    textDestructor.set_security_level(2); // High
+    textDestructor.set_linguistic_depth(1); // Deep
+    textDestructor.set_verify_hash(true);
+    
+    // Destroy a text file
+    try {
+        const report = textDestructor.destroy_file('/path/to/sensitive.txt');
+        const result = JSON.parse(report);
+        console.log('Text destruction completed:', result.success);
+        console.log('Pattern score before:', result.linguistic_metrics_before.pattern_score);
+        console.log('Pattern score after:', result.linguistic_metrics_after.pattern_score);
+        console.log('Passes executed:', result.passes_executed);
+    } catch (error) {
+        console.error('Text destruction failed:', error);
     }
 }
 ```
