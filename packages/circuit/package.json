@@ -1,0 +1,35 @@
+{
+    "name": "circuit",
+    "version": "1.0.0",
+    "description": "Zero-knowledge circuits for secure file destruction verification",
+    "main": "index.js",
+    "scripts": {
+      "compile": "circom dump.circom --r1cs --wasm --sym -o build -l ../../node_modules/circomlib/circuits",
+      "compile-js": "circom dump.circom --r1cs --wasm --sym",
+    "setup": "snarkjs powersoftau new bn128 14 pot14_0000.ptau",
+    "setup-phase2": "snarkjs powersoftau prepare phase2 pot14_0000.ptau pot14_final.ptau -v",
+    "generate-zkey": "snarkjs groth16 setup build/dump.r1cs pot14_final.ptau dump_0000.zkey",
+      "export-vkey": "snarkjs zkey export verificationkey dump_0000.zkey verification_key.json",
+      "witness": "node build/dump_js/generate_witness.js build/dump_js/dump.wasm input.json witness.wtns",
+      "test": "bun test/test.js",
+      "setup-full": "bun run setup && bun run setup-phase2 && bun run generate-zkey && bun run export-vkey",
+    "prove": "snarkjs groth16 prove dump_0000.zkey witness.wtns proof.json public.json",
+    "verify": "snarkjs groth16 verify verification_key.json public.json proof.json",
+    "clean": "rm -rf *.r1cs *.wasm *.sym *.ptau *.zkey *.json dump_js/ dump_cpp/ build/ witness.wtns proof.json public.json"
+    },
+    "dependencies": {
+      "circomlib": "^2.0.5",
+      "snarkjs": "^0.7.5"
+    },
+    "devDependencies": {},
+    "keywords": [
+      "circom",
+      "zero-knowledge",
+      "zk-snark",
+      "file-destruction",
+      "verification"
+    ],
+    "author": "",
+    "license": "MIT"
+  }
+  

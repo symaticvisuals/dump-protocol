@@ -13,6 +13,9 @@ pub mod metadata_dump;
 /// Secure text-based file destruction algorithm
 pub mod text_dump_a;
 
+/// Character frequency flattening algorithm for text destruction
+pub mod text_dump_b;
+
 // Future algorithm modules will be added here:
 // pub mod secure_shred;
 // pub mod crypto_wipe;
@@ -99,6 +102,7 @@ impl AlgorithmRegistry {
         vec![
             "metadata_dump",
             "text_dump_a",
+            "text_dump_b",
             // Future algorithms will be listed here
         ]
     }
@@ -135,6 +139,23 @@ impl AlgorithmRegistry {
                     "Tamper-evident audit trails".to_string(),
                 ],
             }),
+            "text_dump_b" => Some(AlgorithmInfo {
+                name: "text_dump_b".to_string(),
+                version: "1.0.0".to_string(),
+                description: "Character frequency flattening algorithm with AES-256 cryptographic overwrite for secure text destruction".to_string(),
+                supported_file_types: vec![".txt".to_string(), ".md".to_string(), ".log".to_string(), ".csv".to_string()],
+                security_levels: vec!["Conservative".to_string(), "Standard".to_string(), "Paranoid".to_string()],
+                features: vec![
+                    "Character frequency analysis and flattening".to_string(),
+                    "Statistical entropy maximization".to_string(),
+                    "Bigram and trigram pattern destruction".to_string(),
+                    "Unicode-aware processing".to_string(),
+                    "Multi-pass AES-256 cryptographic overwrite".to_string(),
+                    "Chi-squared uniformity testing".to_string(),
+                    "Kullback-Leibler divergence measurement".to_string(),
+                    "Streaming support for large files".to_string(),
+                ],
+            }),
             _ => None,
         }
     }
@@ -159,6 +180,8 @@ impl AlgorithmRegistry {
             Some("metadata_dump")
         } else if file_path.ends_with(".txt") || file_path.ends_with(".md") || 
                  file_path.ends_with(".log") || file_path.ends_with(".csv") {
+            // Default to text_dump_a for backward compatibility
+            // Users can explicitly choose text_dump_b for frequency flattening
             Some("text_dump_a")
         } else {
             None

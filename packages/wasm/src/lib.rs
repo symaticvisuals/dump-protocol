@@ -35,6 +35,19 @@ pub use algorithms::text_dump_a::{
     AesKeySource,
 };
 
+pub use algorithms::text_dump_b::{
+    FrequencyFlatteningEngine,
+    FlatteningConfig,
+    DestructionResult as FrequencyDestructionResult,
+    FlatteningError,
+    PatternAnalysis,
+    SecurityProfile as FrequencySecurityProfile,
+    UnicodeMode,
+    LanguageProfile,
+    PerformanceMode,
+    VerificationCheck,
+};
+
 // ============================================================================
 // WASM BINDINGS AND INITIALIZATION
 // ============================================================================
@@ -217,6 +230,7 @@ pub fn get_available_algorithms() -> Vec<JsValue> {
     vec![
         JsValue::from_str("metadata_dump"),
         JsValue::from_str("text_dump_a"),
+        JsValue::from_str("text_dump_b"),
         // Future algorithms will be added here
         // JsValue::from_str("secure_shred"),
         // JsValue::from_str("crypto_wipe"),
@@ -259,6 +273,31 @@ pub fn get_algorithm_info(algorithm_name: &str) -> Result<String, JsValue> {
                     "Homoglyph substitution",
                     "Streaming mode for large files",
                     "Tamper-evident audit trails"
+                ]
+            });
+            Ok(info.to_string())
+        }
+        "text_dump_b" => {
+            let info = serde_json::json!({
+                "name": "text_dump_b",
+                "description": "Character frequency flattening algorithm with AES-256 cryptographic overwrite for secure text destruction",
+                "version": "1.0.0",
+                "supported_file_types": [".txt", ".md", ".log", ".csv"],
+                "security_profiles": ["Conservative", "Standard", "Paranoid"],
+                "unicode_modes": ["Basic", "Full", "Selective"],
+                "language_profiles": ["English", "MultiLanguage", "LanguageAgnostic"],
+                "performance_modes": ["MemoryOptimized", "SpeedOptimized", "Balanced"],
+                "features": [
+                    "Character frequency analysis and flattening",
+                    "Statistical entropy maximization",
+                    "Bigram and trigram pattern destruction",
+                    "Unicode-aware processing",
+                    "Multi-pass AES-256 cryptographic overwrite",
+                    "Chi-squared uniformity testing",
+                    "Kullback-Leibler divergence measurement",
+                    "Streaming support for large files",
+                    "SIMD acceleration support",
+                    "Deterministic testing with reproducible seeds"
                 ]
             });
             Ok(info.to_string())
@@ -314,6 +353,11 @@ pub fn validate_algorithm_config(algorithm_name: &str, config_json: &str) -> Res
         "text_dump_a" => {
             let _config: TextDestroyConfig = serde_json::from_str(config_json)
                 .map_err(|e| JsValue::from_str(&format!("Invalid text_dump_a config: {}", e)))?;
+            Ok(true)
+        }
+        "text_dump_b" => {
+            let _config: FlatteningConfig = serde_json::from_str(config_json)
+                .map_err(|e| JsValue::from_str(&format!("Invalid text_dump_b config: {}", e)))?;
             Ok(true)
         }
         _ => Err(JsValue::from_str(&format!("Unknown algorithm: {}", algorithm_name)))
