@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import WalletProvider from "./wallet";
 
 interface WalletControls {
   status: "disconnected" | "connecting" | "connected" | "error";
@@ -171,6 +172,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">Connected</p>
                   <p className="text-muted-foreground text-xs">Mumbai Testnet</p>
+                  <WalletProvider />
                 </div>
               </div>
             )
