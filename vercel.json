@@ -5,7 +5,7 @@
   "env": {
     "NODE_VERSION": "20"
   },
-  "buildCommand": "pnpm -w --filter web run clean && pnpm -w --filter web build",
+  "buildCommand": "pnpm -w --filter web install --no-frozen-lockfile && pnpm -w --filter web run clean && pnpm -w --filter web build",
   "functions": {
     "apps/web/src/app/**": {
       "maxDuration": 30
