@@ -2,7 +2,7 @@
 /* eslint-disable */
 export function init(): void;
 /**
- * Get list of available algorithms
+ * Get list of available algorithms (legacy function)
  */
 export function get_available_algorithms(): any[];
 /**
@@ -25,6 +25,61 @@ export function get_recommended_algorithm(file_path: string): string | undefined
  * Validate configuration for an algorithm
  */
 export function validate_algorithm_config(algorithm_name: string, config_json: string): boolean;
+/**
+ * Dynamic encryption engine that can use different algorithms
+ */
+export class DynamicEncryption {
+  free(): void;
+  [Symbol.dispose](): void;
+  /**
+   * Create new dynamic encryption instance
+   */
+  constructor();
+  /**
+   * Set the encryption algorithm to use
+   */
+  set_algorithm(algorithm_name: string): void;
+  /**
+   * Set configuration for the current algorithm
+   */
+  set_config(config_json: string): void;
+  /**
+   * Get current algorithm name
+   */
+  get_current_algorithm(): string;
+  /**
+   * Encrypt data using the selected algorithm
+   */
+  encrypt(data: Uint8Array): Uint8Array;
+  /**
+   * Decrypt data using the selected algorithm
+   */
+  decrypt(encrypted_data: Uint8Array): Uint8Array;
+}
+/**
+ * Encryption algorithm registry for dynamic selection
+ */
+export class EncryptionRegistry {
+  private constructor();
+  free(): void;
+  [Symbol.dispose](): void;
+  /**
+   * Get list of available encryption algorithms (synced with AlgorithmSelector)
+   */
+  static get_available_algorithms(): any[];
+  /**
+   * Get algorithm information by name
+   */
+  static get_algorithm_info(algorithm_name: string): string;
+  /**
+   * Check if algorithm is available
+   */
+  static is_algorithm_available(algorithm_name: string): boolean;
+  /**
+   * Get algorithm by index (matches AlgorithmSelector indexing)
+   */
+  static get_algorithm_by_index(index: number): string | undefined;
+}
 /**
  * WASM-friendly wrapper for JSON metadata destruction
  */
@@ -89,6 +144,18 @@ export class TextDestructor {
    */
   destroy_file(file_path: string): string;
   /**
+   * Destroy text data in memory (works in browser/serverless environments)
+   */
+  destroy_data(data: Uint8Array): Uint8Array;
+  /**
+   * Encrypt data using AES-256 (works in browser/serverless environments)
+   */
+  encrypt_data(data: Uint8Array): Uint8Array;
+  /**
+   * Decrypt data using AES-256
+   */
+  decrypt_data(encrypted_data: Uint8Array): Uint8Array;
+  /**
    * Get current configuration as JSON
    */
   get_config(): string;
@@ -113,7 +180,22 @@ export interface InitOutput {
   readonly textdestructor_set_security_level: (a: number, b: number) => void;
   readonly textdestructor_set_linguistic_depth: (a: number, b: number) => void;
   readonly textdestructor_destroy_file: (a: number, b: number, c: number, d: number) => void;
+  readonly textdestructor_destroy_data: (a: number, b: number, c: number, d: number) => void;
+  readonly textdestructor_encrypt_data: (a: number, b: number, c: number, d: number) => void;
+  readonly textdestructor_decrypt_data: (a: number, b: number, c: number, d: number) => void;
   readonly textdestructor_get_config: (a: number, b: number) => void;
+  readonly __wbg_encryptionregistry_free: (a: number, b: number) => void;
+  readonly encryptionregistry_get_available_algorithms: (a: number) => void;
+  readonly encryptionregistry_get_algorithm_info: (a: number, b: number, c: number) => void;
+  readonly encryptionregistry_is_algorithm_available: (a: number, b: number) => number;
+  readonly encryptionregistry_get_algorithm_by_index: (a: number, b: number) => void;
+  readonly __wbg_dynamicencryption_free: (a: number, b: number) => void;
+  readonly dynamicencryption_new: () => number;
+  readonly dynamicencryption_set_algorithm: (a: number, b: number, c: number, d: number) => void;
+  readonly dynamicencryption_set_config: (a: number, b: number, c: number, d: number) => void;
+  readonly dynamicencryption_get_current_algorithm: (a: number, b: number) => void;
+  readonly dynamicencryption_encrypt: (a: number, b: number, c: number, d: number) => void;
+  readonly dynamicencryption_decrypt: (a: number, b: number, c: number, d: number) => void;
   readonly get_available_algorithms: (a: number) => void;
   readonly get_algorithm_info: (a: number, b: number, c: number) => void;
   readonly greet: (a: number, b: number) => void;
