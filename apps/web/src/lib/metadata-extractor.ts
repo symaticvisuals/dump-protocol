@@ -292,12 +292,19 @@ export class MetadataExtractor {
       throw new Error('Invalid file object for content extraction');
     }
 
+    // For very large files, only read a sample for analysis
+    const maxReadSize = 10 * 1024 * 1024; // 10MB max for content analysis
+    const actualReadSize = Math.min(file.size, maxReadSize);
+    console.log(`Content extraction: will read ${actualReadSize} bytes of ${file.size} total bytes`);
+
     // Handle older browsers that don't support file.arrayBuffer()
     let arrayBuffer: ArrayBuffer;
     try {
       if (typeof file.arrayBuffer === 'function') {
         console.log('Using file.arrayBuffer() method for content extraction');
-        arrayBuffer = await file.arrayBuffer();
+        // For large files, create a slice to read only part of the file
+        const fileSlice = actualReadSize < file.size ? file.slice(0, actualReadSize) : file;
+        arrayBuffer = await fileSlice.arrayBuffer();
       } else {
         console.log('Using FileReader fallback for content extraction');
         // Fallback for older browsers
@@ -324,8 +331,10 @@ export class MetadataExtractor {
             reject(new Error('FileReader operation was aborted'));
           };
           
-          console.log(`Starting content extraction for: ${file.name} (${file.size} bytes)`);
-          reader.readAsArrayBuffer(file);
+          console.log(`Starting content extraction for: ${file.name} (${actualReadSize} bytes)`);
+          // For large files, read only a slice
+          const fileSlice = actualReadSize < file.size ? file.slice(0, actualReadSize) : file;
+          reader.readAsArrayBuffer(fileSlice);
         });
       }
       console.log(`Content extraction: obtained ArrayBuffer of ${arrayBuffer.byteLength} bytes`);
@@ -508,24 +517,46 @@ export class MetadataExtractor {
       throw new Error('Invalid file object for security extraction');
     }
 
+    // For security analysis, we need more data but still limit for performance
+    const maxReadSize = 50 * 1024 * 1024; // 50MB max for security analysis
+    const actualReadSize = Math.min(file.size, maxReadSize);
+    console.log(`Security extraction: will read ${actualReadSize} bytes of ${file.size} total bytes`);
+
     // Handle older browsers that don't support file.arrayBuffer()
     let arrayBuffer: ArrayBuffer;
-    if (typeof file.arrayBuffer === 'function') {
-      arrayBuffer = await file.arrayBuffer();
-    } else {
-      // Fallback for older browsers
-      arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (reader.result instanceof ArrayBuffer) {
-            resolve(reader.result);
-          } else {
-            reject(new Error('Failed to read file as ArrayBuffer'));
-          }
-        };
-        reader.onerror = () => reject(new Error('FileReader error'));
-        reader.readAsArrayBuffer(file);
-      });
+    try {
+      if (typeof file.arrayBuffer === 'function') {
+        console.log('Using file.arrayBuffer() method for security extraction');
+        const fileSlice = actualReadSize < file.size ? file.slice(0, actualReadSize) : file;
+        arrayBuffer = await fileSlice.arrayBuffer();
+      } else {
+        console.log('Using FileReader fallback for security extraction');
+        // Fallback for older browsers
+        arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            console.log('FileReader onload triggered for security extraction');
+            if (reader.result instanceof ArrayBuffer) {
+              console.log(`Successfully read ${reader.result.byteLength} bytes for security`);
+              resolve(reader.result);
+            } else {
+              reject(new Error('Failed to read file as ArrayBuffer'));
+            }
+          };
+          reader.onerror = (event) => {
+            console.error('FileReader error in security extraction:', event);
+            reject(new Error(`FileReader error: ${reader.error?.message || 'Unknown error'}`));
+          };
+          
+          console.log(`Starting security extraction for: ${file.name} (${actualReadSize} bytes)`);
+          const fileSlice = actualReadSize < file.size ? file.slice(0, actualReadSize) : file;
+          reader.readAsArrayBuffer(fileSlice);
+        });
+      }
+      console.log(`Security extraction: obtained ArrayBuffer of ${arrayBuffer.byteLength} bytes`);
+    } catch (error) {
+      console.error('Error reading file for security extraction:', error);
+      throw new Error(`Failed to read file for security analysis: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
     
     // Calculate hashes
@@ -1022,24 +1053,27 @@ export class MetadataExtractor {
   private getBasicContentMetadata(file: File): FileMetadata['content'] {
     const fileType = file.type || '';
     const fileName = (file.name || '').toLowerCase();
+    const fileSizeMB = (file.size / 1024 / 1024).toFixed(1);
     
     return {
       mimeType: fileType || 'application/octet-stream',
       encoding: fileName.endsWith('.txt') || fileName.endsWith('.csv') ? 'UTF-8' : undefined,
-      binarySignature: 'Unable to read - file too large or protected',
+      binarySignature: `Content analysis skipped - ${fileSizeMB}MB file`,
       entropy: 0,
       lineEndings: undefined,
       bom: undefined
     };
   }
 
-  private getBasicSecurityMetadata(_file: File): FileMetadata['security'] {
+  private getBasicSecurityMetadata(file: File): FileMetadata['security'] {
+    const fileSizeMB = (file.size / 1024 / 1024).toFixed(1);
+    
     return {
-      md5Hash: 'Unable to calculate - file reading failed',
-      sha1Hash: 'Unable to calculate - file reading failed', 
-      sha256Hash: 'Unable to calculate - file reading failed',
-      isExecutable: false,
-      hasMacros: false,
+      md5Hash: `Hash calculation skipped - ${fileSizeMB}MB file`,
+      sha1Hash: `Hash calculation skipped - ${fileSizeMB}MB file`, 
+      sha256Hash: `Hash calculation skipped - ${fileSizeMB}MB file`,
+      isExecutable: this.isExecutableFile(file.name || '', new Uint8Array(0)),
+      hasMacros: file.type?.includes('macro') || false,
       isEncrypted: false,
       hasPasswords: false
     };
