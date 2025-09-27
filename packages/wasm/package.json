@@ -1,20 +1,37 @@
 {
   "name": "wasm",
   "version": "0.1.0",
-  "description": "WebAssembly crypto utilities for secure data dumping",
+  "description": "WebAssembly crypto utilities for secure data dumping with Vercel support",
   "main": "pkg/wasm.js",
   "types": "pkg/wasm.d.ts",
   "files": [
-    "pkg/"
+    "pkg/",
+    "vercel-deployment-guide.md"
   ],
   "scripts": {
     "build": "wasm-pack build --target web --out-dir pkg",
     "build:nodejs": "wasm-pack build --target nodejs --out-dir pkg-node",
-    "clean": "rm -rf pkg pkg-node target"
+    "build:bundler": "wasm-pack build --target bundler --out-dir pkg-bundler",
+    "build:all": "npm run build && npm run build:nodejs && npm run build:bundler",
+    "clean": "rm -rf pkg pkg-node pkg-bundler target",
+    "test": "wasm-pack test --headless --firefox",
+    "prepublishOnly": "npm run build"
   },
+  "keywords": [
+    "wasm",
+    "webassembly",
+    "encryption",
+    "aes",
+    "crypto",
+    "vercel",
+    "serverless"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/yourusername/secure-dump-universal"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0"
+  }
 }
