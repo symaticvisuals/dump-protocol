@@ -121,8 +121,4 @@
   }
 }
 
-/* Basic z-index fix for Alchemy modals */
-[data-account-kit-ui] {
-  z-index: 50 !important;
-}
 

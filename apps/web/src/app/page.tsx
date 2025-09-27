@@ -22,7 +22,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useUser, useSmartAccountClient, useAuthModal, useLogout, useSignerStatus } from "@account-kit/react";
 import { Button } from "@/components/button";
 import { DragUpload } from "@/components/drag-upload";
 import { Navigation } from "@/components/navigation";
@@ -75,20 +74,6 @@ export default function Home() {
     successRate: 99.2,
   });
   const [dumpingSteps, setDumpingSteps] = useState<ProcessStep[]>([]);
-  // Use Alchemy React hooks
-  const user = useUser();
-  const { client } = useSmartAccountClient({
-    type: "LightAccount",
-  });
-  const { openAuthModal } = useAuthModal();
-  const { logout } = useLogout();
-  const signerStatus = useSignerStatus();
-  
-  // Derive wallet status from user and client state
-  const walletStatus: "disconnected" | "connecting" | "connected" | "error" = 
-    signerStatus.isInitializing ? "connecting" :
-    user && client ? "connected" : "disconnected";
-  const walletAddress = client?.getAddress();
 
   // Simulate real-time updates
   useEffect(() => {
@@ -103,10 +88,6 @@ export default function Home() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleWalletDisconnect = () => {
-    // Use Alchemy's logout function for proper disconnection
-    logout();
-  };
 
   const navigationItems = [
     {
@@ -1098,16 +1079,6 @@ export default function Home() {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
         expandedWidthClass="w-96"
         className="top-0 sticky h-auto"
-        walletControls={{
-          status: walletStatus,
-          address: walletAddress,
-          chainName: "Sepolia",
-          onConnect: () => {
-            if (walletStatus === "connected") return;
-            openAuthModal();
-          },
-          onDisconnect: handleWalletDisconnect,
-        }}
       >
         <Navigation
           items={navigationItems}
