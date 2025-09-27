@@ -30,35 +30,6 @@ export default function DashboardPage() {
   
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeView, setActiveView] = useState("dashboard");
-  const [realTimeStats, setRealTimeStats] = useState({
-    totalDumps: 1247,
-    totalSize: "847.2 GB",
-    activeEncryptions: 5,
-    successRate: 99.2,
-  });
-
-  // Simulate real-time updates
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setRealTimeStats((prev) => ({
-        ...prev,
-        totalDumps: prev.totalDumps + Math.floor(Math.random() * 3),
-        activeEncryptions: Math.floor(Math.random() * 10),
-      }));
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // Update real-time stats when files change
-  useEffect(() => {
-    if (files.length > 0 && !isDumpingInProgress) {
-      setRealTimeStats((prev) => ({
-        ...prev,
-        totalDumps: prev.totalDumps + files.length,
-      }));
-    }
-  }, [files.length, isDumpingInProgress]);
 
   // Switch to dump process view when dumping starts
   useEffect(() => {
@@ -98,7 +69,6 @@ export default function DashboardPage() {
       case "dashboard":
         return (
           <Dashboard
-            realTimeStats={realTimeStats}
             onNavigate={setActiveView}
           />
         );

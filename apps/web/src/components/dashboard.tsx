@@ -3,10 +3,8 @@
 import {
   Activity,
   Archive,
-  BarChart3,
   CheckCircle,
   Clock,
-  Copy,
   Database,
   Eye,
   Globe,
@@ -15,14 +13,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/button";
 import { StatsCard } from "@/components/stats-card";
+import { useStats } from "@/hooks/use-stats";
 
 interface DashboardProps {
-  realTimeStats: {
-    totalDumps: number;
-    totalSize: string;
-    activeEncryptions: number;
-    successRate: number;
-  };
   onNavigate: (view: string) => void;
 }
 
@@ -57,7 +50,10 @@ const mockDataDumps = [
   },
 ];
 
-export function Dashboard({ realTimeStats, onNavigate }: DashboardProps) {
+export function Dashboard({ onNavigate }: DashboardProps) {
+  const { getDashboardStats } = useStats();
+  const realTimeStats = getDashboardStats();
+
   return (
     <div className="space-y-8">
       {/* Header */}

@@ -12,6 +12,7 @@ import type {
 } from "@/lib/metadata-extractor";
 import { MetadataExtractor } from "@/lib/metadata-extractor";
 import { wasmLoader } from "@/lib/wasm-loader";
+import { useStats } from "@/hooks/use-stats";
 import {
   AlertTriangle,
   CheckCircle,
@@ -73,6 +74,7 @@ export function Upload({
     new Map()
   );
   const metadataExtractor = MetadataExtractor.getInstance();
+  const { incrementTotalDumps, addToTotalSize, setActiveEncryptions, recordSuccess, recordFailure } = useStats();
 
   // Initialize WASM module on component mount
   useEffect(() => {
@@ -318,6 +320,9 @@ export function Upload({
   const handleDataDump = async () => {
     console.log("🚀 Starting Data Dump Process...");
     
+    // Set active encryptions count
+    setActiveEncryptions(files.length);
+    
     // Call the original onStartDataDump to set isDumpingInProgress = true
     onStartDataDump();
     
@@ -397,11 +402,16 @@ export function Upload({
       
       // Step 4: Download only encrypted files (no metadata.json)
       console.log("📥 Step 4: Downloading encrypted files...");
+      let totalProcessedSize = 0;
+      
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const encryptedBlob = encryptedFiles.get(i);
         
         if (encryptedBlob) {
+          // Track the size of processed file
+          totalProcessedSize += file.size;
+          
           // Generate encrypted filename
           const encryptedFilename = DownloadUtils.generateEncryptedFilename(
             file.name,
@@ -420,10 +430,21 @@ export function Upload({
         }
       }
       
+      // Update stats: increment dumps, add total size, clear active encryptions, record success
+      incrementTotalDumps(files.length);
+      addToTotalSize(totalProcessedSize);
+      setActiveEncryptions(0);
+      recordSuccess();
+      
       console.log("🎉 Data Dump Process Completed Successfully!");
       
     } catch (error) {
       console.error("❌ Data Dump Process Failed:", error);
+      
+      // Clear active encryptions and record failure
+      setActiveEncryptions(0);
+      recordFailure();
+      
       alert(`Data dump failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
