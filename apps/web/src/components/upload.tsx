@@ -4,15 +4,20 @@ import { Button } from "@/components/button";
 import { DragUpload } from "@/components/drag-upload";
 import { MetadataDisplay } from "@/components/metadata-display";
 import type { FileWithPreview } from "@/components/types";
+import { AlgorithmSelector } from "@/lib/algoSelector";
+import { DownloadUtils } from "@/lib/download-utils";
 import type {
   BrowserCacheAnalysis,
   FileMetadata,
 } from "@/lib/metadata-extractor";
 import { MetadataExtractor } from "@/lib/metadata-extractor";
+import { wasmLoader } from "@/lib/wasm-loader";
 import {
   AlertTriangle,
   CheckCircle,
+  Cpu,
   Database,
+  Download,
   Eye,
   EyeOff,
   FileText,
@@ -35,6 +40,7 @@ interface UploadProps {
   onClearFiles: () => void;
 }
 
+
 interface FileWithMetadata extends FileWithPreview {
   metadata?: FileMetadata;
   metadataLoading?: boolean;
@@ -56,7 +62,34 @@ export function Upload({
   const [showMetadata, setShowMetadata] = useState(false);
   const [selectedFileIndex, setSelectedFileIndex] = useState(0);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState<string | null>(
+    null
+  );
+  const [algorithmSource, setAlgorithmSource] = useState<
+    "pyth" | "fallback" | null
+  >(null);
+  const [wasmInitialized, setWasmInitialized] = useState(false);
+  const [processedFiles, setProcessedFiles] = useState<Map<number, Blob>>(
+    new Map()
+  );
   const metadataExtractor = MetadataExtractor.getInstance();
+
+  // Initialize WASM module on component mount
+  useEffect(() => {
+    const initWasm = async () => {
+      try {
+        console.log("Initializing WASM module...");
+        await wasmLoader.initialize();
+        setWasmInitialized(true);
+        console.log("WASM module initialized successfully");
+      } catch (error) {
+        console.error("Failed to initialize WASM:", error);
+        // Continue without WASM - the processing will fall back to simulation
+      }
+    };
+
+    initWasm();
+  }, []);
 
   // Update files with metadata when files change
   useEffect(() => {
@@ -84,8 +117,7 @@ export function Upload({
     setShowMetadata(false);
   }, [files]);
 
-  // Extract metadata for selected file
-  // Extract metadata + auto-download files, and still show the metadata in the UI
+  // Extract metadata and process file with algorithm selection
   const analyzeFile = async (fileIndex: number) => {
     console.log("analyzeFile called with index:", fileIndex);
     console.log("filesWithMetadata length:", filesWithMetadata.length);
@@ -128,21 +160,66 @@ export function Upload({
         );
       }
 
-      // ✅ Use the new orchestrator to:
-      // 1) extract full metadata
-      // 2) auto-download <name>.metadata.json and <name>.stripped<ext>
-      // 3) return the metadata object for UI display
+      // Step 1: Extract metadata and get stripped file
+      console.log("🔍 Step 1: Extracting metadata and stripping file...");
       const [result, cache] = await Promise.all([
-        metadataExtractor.extractAndGenerateFiles(file, { download: true }),
+        metadataExtractor.extractAndGenerateFiles(file, { download: false }), // Don't auto-download yet
         metadataExtractor.analyzeBrowserCache(),
       ]);
 
-      // Optional: surface any non-fatal notes about stripping (format conversions, fallbacks, etc.)
-      if (result.notes?.length) {
-        console.warn(`Strip notes for ${file.name}:`, result.notes);
-        // You could toast these notes if you want:
-        // toast.info(result.notes.join('\n'));
+      // Step 2: Select algorithm using Pyth Network
+      console.log("🎲 Step 2: Selecting algorithm using Pyth Network...");
+      const algorithmSelection = await AlgorithmSelector.selectAlgorithm();
+      console.log("Selected algorithm:", algorithmSelection);
+
+      setSelectedAlgorithm(algorithmSelection.algorithmName);
+      setAlgorithmSource(algorithmSelection.source);
+
+      // Step 3: Process file with WASM if available
+      console.log("⚙️ Step 3: Processing file with WASM...");
+      let processedBlob: Blob;
+
+      if (wasmInitialized) {
+        try {
+          // Convert stripped blob to Uint8Array for WASM processing
+          const strippedBuffer = await result.strippedBlob.arrayBuffer();
+          const strippedData = new Uint8Array(strippedBuffer);
+
+          // Process with WASM
+          const wasmResult = await wasmLoader.processFileData(
+            strippedData,
+            file.name,
+            {
+              securityLevel: "medium",
+              algorithmIndex: algorithmSelection.algorithmIndex,
+            }
+          );
+
+          if (wasmResult.success && wasmResult.processedData) {
+            // Convert Uint8Array to ArrayBuffer for Blob
+            const arrayBuffer = wasmResult.processedData.buffer.slice(
+              wasmResult.processedData.byteOffset,
+              wasmResult.processedData.byteOffset +
+                wasmResult.processedData.byteLength
+            ) as ArrayBuffer;
+            processedBlob = new Blob([arrayBuffer], {
+              type: "application/octet-stream",
+            });
+            console.log("✅ WASM processing successful");
+          } else {
+            throw new Error(wasmResult.error || "WASM processing failed");
+          }
+        } catch (wasmError) {
+          console.warn("WASM processing failed, using fallback:", wasmError);
+          processedBlob = result.strippedBlob; // Use stripped file as fallback
+        }
+      } else {
+        console.log("WASM not initialized, using stripped file");
+        processedBlob = result.strippedBlob;
       }
+
+      // Store processed file
+      setProcessedFiles((prev) => new Map(prev).set(fileIndex, processedBlob));
 
       // Update UI with the extracted metadata
       setFilesWithMetadata((prev) =>
@@ -155,8 +232,15 @@ export function Upload({
 
       setCacheAnalysis(cache);
       setShowMetadata(true);
+
+      // Optional: surface any non-fatal notes about stripping
+      if (result.notes?.length) {
+        console.warn(`Strip notes for ${file.name}:`, result.notes);
+      }
+
+      console.log("🎉 File analysis and processing completed successfully");
     } catch (error) {
-      console.error("Failed to extract metadata:", error);
+      console.error("Failed to analyze and process file:", error);
       console.error("File details:", {
         name: file?.name,
         size: file?.size,
@@ -181,6 +265,166 @@ export function Upload({
       );
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  // Download processed file function
+  const downloadProcessedFile = async (fileIndex: number) => {
+    const file = filesWithMetadata[fileIndex];
+    const processedBlob = processedFiles.get(fileIndex);
+
+    if (!file || !processedBlob) {
+      alert("File not processed yet. Please analyze the file first.");
+      return;
+    }
+
+    try {
+      console.log("📥 Downloading processed file...");
+
+      // Create metadata for the processed file
+      const metadata = {
+        originalFile: {
+          name: file.name,
+          size: file.size,
+          type: file.type,
+        },
+        processing: {
+          algorithm: selectedAlgorithm || "unknown",
+          algorithmSource: algorithmSource || "unknown",
+          timestamp: new Date().toISOString(),
+        },
+      };
+
+      const metadataBlob = new Blob([JSON.stringify(metadata, null, 2)], {
+        type: "application/json",
+      });
+
+      await DownloadUtils.downloadProcessedFile({
+        originalFile: file,
+        encryptedBlob: processedBlob,
+        metadataBlob,
+        algorithm: selectedAlgorithm || "unknown",
+        timestamp: new Date(),
+      });
+
+      console.log("✅ Download completed successfully");
+    } catch (error) {
+      console.error("Failed to download processed file:", error);
+      alert("Failed to download processed file. Please try again.");
+    }
+  };
+
+  // Main data dump processing function  
+  const handleDataDump = async () => {
+    console.log("🚀 Starting Data Dump Process...");
+    
+    // Call the original onStartDataDump to set isDumpingInProgress = true
+    onStartDataDump();
+    
+    try {
+      // Step 1: Remove Metadata from all files
+      console.log("📋 Step 1: Removing metadata from files...");
+      const strippedFiles: { file: File; strippedBlob: Blob; metadata: FileMetadata }[] = [];
+      
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        console.log(`📋 Processing metadata for file ${i + 1}/${files.length}: ${file.name}`);
+        
+        const result = await metadataExtractor.extractAndGenerateFiles(file, { download: false });
+        strippedFiles.push({
+          file,
+          strippedBlob: result.strippedBlob,
+          metadata: result.metadata
+        });
+      }
+      
+      // Step 2: Select Algorithm using Pyth Network
+      console.log("🎲 Step 2: Selecting algorithm using Pyth Network...");
+      const algorithmSelection = await AlgorithmSelector.selectAlgorithm();
+      console.log("Selected algorithm:", algorithmSelection);
+      
+      setSelectedAlgorithm(algorithmSelection.algorithmName);
+      setAlgorithmSource(algorithmSelection.source);
+      
+      // Step 3: Encrypt all files
+      console.log("🔐 Step 3: Encrypting files...");
+      const encryptedFiles = new Map<number, Blob>();
+      
+      for (let i = 0; i < strippedFiles.length; i++) {
+        const { file, strippedBlob } = strippedFiles[i];
+        console.log(`🔐 Encrypting file ${i + 1}/${strippedFiles.length}: ${file.name}`);
+        
+        // Convert to Uint8Array for processing
+        const strippedBuffer = await strippedBlob.arrayBuffer();
+        const strippedData = new Uint8Array(strippedBuffer);
+        
+        let encryptedBlob: Blob;
+        
+        if (wasmInitialized) {
+          try {
+            const wasmResult = await wasmLoader.processFileData(
+              strippedData,
+              file.name,
+              {
+                securityLevel: 'medium',
+                algorithmIndex: algorithmSelection.algorithmIndex,
+              }
+            );
+            
+            if (wasmResult.success && wasmResult.processedData) {
+              const arrayBuffer = wasmResult.processedData.buffer.slice(
+                wasmResult.processedData.byteOffset,
+                wasmResult.processedData.byteOffset + wasmResult.processedData.byteLength
+              ) as ArrayBuffer;
+              encryptedBlob = new Blob([arrayBuffer], { type: 'application/octet-stream' });
+              console.log(`✅ WASM encryption successful for ${file.name}`);
+            } else {
+              throw new Error(wasmResult.error || 'WASM processing failed');
+            }
+          } catch (wasmError) {
+            console.warn(`WASM failed for ${file.name}, using fallback:`, wasmError);
+            encryptedBlob = strippedBlob;
+          }
+        } else {
+          console.log(`Using stripped file for ${file.name} (WASM not initialized)`);
+          encryptedBlob = strippedBlob;
+        }
+        
+        encryptedFiles.set(i, encryptedBlob);
+      }
+      
+      setProcessedFiles(encryptedFiles);
+      
+      // Step 4: Download only encrypted files (no metadata.json)
+      console.log("📥 Step 4: Downloading encrypted files...");
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const encryptedBlob = encryptedFiles.get(i);
+        
+        if (encryptedBlob) {
+          // Generate encrypted filename
+          const encryptedFilename = DownloadUtils.generateEncryptedFilename(
+            file.name,
+            algorithmSelection.algorithmName
+          );
+          
+          // Download only the encrypted file
+          DownloadUtils.downloadFile({
+            blob: encryptedBlob,
+            filename: encryptedFilename,
+            mimeType: 'application/octet-stream'
+          });
+          
+          // Small delay between downloads
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+      
+      console.log("🎉 Data Dump Process Completed Successfully!");
+      
+    } catch (error) {
+      console.error("❌ Data Dump Process Failed:", error);
+      alert(`Data dump failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
@@ -382,37 +626,57 @@ export function Upload({
                                   {file.metadata && (
                                     <span className="flex items-center gap-1 ml-2 text-green-600">
                                       <CheckCircle className="w-3 h-3" />
-                                      Full Trace Map
+                                      Analyzed
+                                    </span>
+                                  )}
+                                  {processedFiles.has(index) && (
+                                    <span className="flex items-center gap-1 ml-2 text-blue-600">
+                                      <Cpu className="w-3 h-3" />
+                                      Processed
                                     </span>
                                   )}
                                 </p>
                               </div>
                             </div>
 
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                console.log(
-                                  `Button clicked for file at index ${index}:`,
-                                  file
-                                );
-                                analyzeFile(index);
-                              }}
-                              disabled={isAnalyzing || file.metadataLoading}
-                              className="flex-shrink-0 px-3 py-1 text-xs"
-                            >
-                              {file.metadataLoading ? (
-                                <>
-                                  <div className="mr-1 border border-current border-t-transparent rounded-full w-3 h-3 animate-spin" />
-                                  Scanning...
-                                </>
-                              ) : file.metadata ? (
-                                "View Data Map"
-                              ) : (
-                                "Map All Data"
+                            <div className="flex flex-shrink-0 gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  console.log(
+                                    `Analyze button clicked for file at index ${index}:`,
+                                    file
+                                  );
+                                  analyzeFile(index);
+                                }}
+                                disabled={isAnalyzing || file.metadataLoading}
+                                className="px-3 py-1 text-xs"
+                              >
+                                {file.metadataLoading ? (
+                                  <>
+                                    <div className="mr-1 border border-current border-t-transparent rounded-full w-3 h-3 animate-spin" />
+                                    Processing...
+                                  </>
+                                ) : file.metadata ? (
+                                  "Re-process"
+                                ) : (
+                                  "Analyze & Process"
+                                )}
+                              </Button>
+
+                              {processedFiles.has(index) && (
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={() => downloadProcessedFile(index)}
+                                  className="bg-blue-600 hover:bg-blue-700 px-3 py-1 text-xs"
+                                >
+                                  <Download className="mr-1 w-3 h-3" />
+                                  Download
+                                </Button>
                               )}
-                            </Button>
+                            </div>
                           </div>
                         );
                       })}
@@ -421,20 +685,58 @@ export function Upload({
                 </div>
 
                 {showMetadata && currentFileMetadata && cacheAnalysis && (
-                  <div className="mt-6">
+                  <div className="space-y-6 mt-6">
                     <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 mb-4 p-4 border border-blue-200/30 rounded-lg">
                       <h4 className="flex items-center gap-2 mb-2 font-medium text-sm">
                         <FileText className="w-4 h-4" />
-                        Deletion Inventory: {currentFileName}
+                        Processing Results: {currentFileName}
                       </h4>
                       <p className="text-muted-foreground text-sm">
-                        This comprehensive map shows{" "}
-                        <strong>every single piece of data</strong> that our
-                        secure deletion process will permanently destroy. Use
-                        this to verify complete data removal for compliance
-                        audits.
+                        This comprehensive analysis shows{" "}
+                        <strong>every single piece of data</strong> extracted
+                        and the secure processing algorithm applied to protect
+                        your data.
                       </p>
                     </div>
+
+                    {/* Algorithm Selection Info */}
+                    {selectedAlgorithm && (
+                      <div className="bg-gradient-to-r from-purple-500/10 to-pink-500/10 p-4 border border-purple-200/30 rounded-lg">
+                        <h4 className="flex items-center gap-2 mb-2 font-medium text-sm">
+                          <Cpu className="w-4 h-4" />
+                          Selected Algorithm
+                        </h4>
+                        <div className="gap-4 grid grid-cols-1 md:grid-cols-2 text-sm">
+                          <div>
+                            <span className="font-medium">Algorithm:</span>{" "}
+                            <span className="font-mono text-purple-600 dark:text-purple-400">
+                              {selectedAlgorithm}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="font-medium">
+                              Randomness Source:
+                            </span>{" "}
+                            <span
+                              className={`font-mono ${
+                                algorithmSource === "pyth"
+                                  ? "text-green-600 dark:text-green-400"
+                                  : "text-yellow-600 dark:text-yellow-400"
+                              }`}
+                            >
+                              {algorithmSource === "pyth"
+                                ? "🔮 Pyth Network"
+                                : "🎲 Web Crypto API"}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-2 text-muted-foreground text-xs">
+                          {algorithmSource === "pyth"
+                            ? "Algorithm selected using verifiable randomness from Pyth Network price feeds"
+                            : "Algorithm selected using secure Web Crypto API randomness (Pyth Network unavailable)"}
+                        </p>
+                      </div>
+                    )}
 
                     <MetadataDisplay
                       metadata={currentFileMetadata}
@@ -448,7 +750,7 @@ export function Upload({
 
             <div className="flex sm:flex-row flex-col gap-4 pt-6">
               <Button
-                onClick={onStartDataDump}
+                onClick={handleDataDump}
                 disabled={files.length === 0 || isDumpingInProgress}
                 size="lg"
                 className="group relative flex-1 hover:shadow-primary/25 hover:shadow-xl rounded-xl h-12 overflow-hidden font-semibold hover:scale-[1.02] transition-all duration-300"
