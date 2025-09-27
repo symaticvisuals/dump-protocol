@@ -17,18 +17,18 @@ export function PermanencyGuarantee() {
         {/* Manifesto */}
         <blockquote className="relative">
           <div className="text-2xl sm:text-3xl font-bold text-foreground leading-relaxed">
-            <span className="text-muted-foreground">"</span>
-            When we delete your data, it's gone forever…{" "}
+            <span className="text-muted-foreground">&ldquo;</span>
+            When we delete your data, it&apos;s gone forever…{" "}
             <span className="text-[var(--color-proof)]">
               Cryptographically, mathematically, permanently destroyed.
             </span>{" "}
             And we can prove it.
-            <span className="text-muted-foreground">"</span>
+            <span className="text-muted-foreground">&rdquo;</span>
           </div>
           
           {/* Quote decoration */}
           <div className="absolute -top-4 -left-4 w-8 h-8 text-[var(--color-proof)]/20 text-6xl font-serif">
-            "
+            &ldquo;
           </div>
         </blockquote>
         

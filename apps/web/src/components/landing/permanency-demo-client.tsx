@@ -248,11 +248,11 @@ export function PermanencyDemoClient() {
               // Get appropriate icon for each stage
               const getStageIcon = (idx: number) => {
                 const icons = [
-                  <FileText className="w-6 h-6" />,
-                  <Trash2 className="w-6 h-6" />,
-                  <Shield className="w-6 h-6" />,
-                  <Upload className="w-6 h-6" />,
-                  <CheckCircle className="w-6 h-6" />
+                  <FileText key="file" className="w-6 h-6" />,
+                  <Trash2 key="trash" className="w-6 h-6" />,
+                  <Shield key="shield" className="w-6 h-6" />,
+                  <Upload key="upload" className="w-6 h-6" />,
+                  <CheckCircle key="check" className="w-6 h-6" />
                 ];
                 return icons[idx] || <FileText className="w-6 h-6" />;
               };

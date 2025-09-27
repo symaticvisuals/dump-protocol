@@ -30,7 +30,7 @@ export function Testimonials() {
               
               {/* Quote */}
               <blockquote className="text-foreground font-medium leading-relaxed mb-6">
-                "{testimonial.quote}"
+                &ldquo;{testimonial.quote}&rdquo;
               </blockquote>
               
               {/* Author */}
