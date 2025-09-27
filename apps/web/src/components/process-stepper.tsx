@@ -76,9 +76,15 @@ const ProcessStepper = React.forwardRef<HTMLDivElement, ProcessStepperProps>(
     };
 
     return (
-      <div ref={ref} className={cn("space-y-8", className)} {...props}>
+      <div ref={ref} className={cn(className)} {...props}>
         {steps.map((step, index) => (
-          <div key={step.id} className="relative">
+          <div
+            key={step.id}
+            className={cn(
+              "relative",
+              index < steps.length - 1 && "pb-8"
+            )}
+          >
             <div className="flex items-start gap-4">
               {/* Step Icon */}
               <div className="flex-shrink-0">
@@ -148,11 +154,13 @@ const ProcessStepper = React.forwardRef<HTMLDivElement, ProcessStepperProps>(
 
             {/* Connector Line */}
             {index < steps.length - 1 && (
-              <div className="absolute left-4 top-8 w-px h-8 -translate-x-1/2">
-                <div className={cn(
-                  "w-full h-full transition-all duration-300",
-                  getConnectorColor(step, steps[index + 1])
-                )} />
+              <div className="absolute left-4 top-8 bottom-0 w-px -translate-x-1/2">
+                <div
+                  className={cn(
+                    "w-full h-full transition-all duration-300",
+                    getConnectorColor(step, steps[index + 1])
+                  )}
+                />
               </div>
             )}
           </div>
