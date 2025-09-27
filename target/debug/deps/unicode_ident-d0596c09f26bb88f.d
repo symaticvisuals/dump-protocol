@@ -1,0 +1,6 @@
+/Users/siddharthmanjul/Desktop/Storarc/dump-protocol/target/debug/deps/libunicode_ident-d0596c09f26bb88f.rmeta: /Users/siddharthmanjul/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.19/src/lib.rs /Users/siddharthmanjul/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.19/src/tables.rs
+
+/Users/siddharthmanjul/Desktop/Storarc/dump-protocol/target/debug/deps/unicode_ident-d0596c09f26bb88f.d: /Users/siddharthmanjul/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.19/src/lib.rs /Users/siddharthmanjul/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.19/src/tables.rs
+
+/Users/siddharthmanjul/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.19/src/lib.rs:
+/Users/siddharthmanjul/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.19/src/tables.rs:

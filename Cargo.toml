@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "packages/wasm",
+]
+
+# Additional Rust-based packages can be added here as needed
+# exclude = ["contracts"] # This is a Foundry/Solidity project
+
+# Workspace-wide dependencies for consistency
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "1.0"
+zeroize = { version = "1.7", features = ["derive"] }
+
+# Profile optimizations
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+debug = true
+overflow-checks = true
+
+# Metadata
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Storarc Team"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/your-org/dump-protocol"
