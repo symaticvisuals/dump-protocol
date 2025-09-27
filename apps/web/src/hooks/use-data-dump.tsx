@@ -2,7 +2,7 @@
 
 
 import { useState, useCallback } from "react";
-import { Copy } from "lucide-react";
+import { Copy, CheckCircle } from "lucide-react";
 import type { FileWithPreview, ProcessStep } from "@/components/types";
 
 export function useDataDump() {
@@ -353,7 +353,15 @@ export function useDataDump() {
     const notification = document.createElement("div");
     notification.className =
       "fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-in slide-in-from-right-2 fade-in-0 duration-300";
-    notification.textContent = `✅ Data dump completed successfully! (ID: ${dumpId})`;
+    
+    // Create notification with icon
+    const iconSpan = document.createElement("span");
+    iconSpan.innerHTML = `<svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+    notification.appendChild(iconSpan);
+    
+    const textSpan = document.createElement("span");
+    textSpan.textContent = `Data dump completed successfully! (ID: ${dumpId})`;
+    notification.appendChild(textSpan);
     document.body.appendChild(notification);
 
     setTimeout(() => {

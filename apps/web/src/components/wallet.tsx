@@ -4,6 +4,7 @@ import {
   useWeb3AuthUser,
 } from "@web3auth/modal/react";
 import React from "react";
+import { useRouter } from "next/navigation";
 // IMP START - Blockchain Calls
 import { useAccount } from "wagmi";
 // IMP END - Blockchain Calls
@@ -15,6 +16,8 @@ interface WalletProviderProps {
 }
 
 function WalletProvider({ collapsed = false }: WalletProviderProps) {
+  const router = useRouter();
+  
   // IMP START - Login
   const {
     connect,
@@ -34,6 +37,16 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
   // IMP START - Blockchain Calls
   const { address, connector } = useAccount();
   // IMP END - Blockchain Calls
+
+  // Handle logout and redirect to home
+  const handleDisconnect = async () => {
+    try {
+      await disconnect();
+      router.push('/'); // Redirect to landing page on logout
+    } catch (error) {
+      console.error('Disconnect failed:', error);
+    }
+  };
 
   // Debug userInfo to see available properties
   React.useEffect(() => {
@@ -117,7 +130,7 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => disconnect()}
+        onClick={handleDisconnect}
         disabled={disconnectLoading}
         className="hover:bg-destructive/10 p-2 rounded-lg hover:text-destructive"
         title={disconnectLoading ? "Disconnecting..." : "Disconnect Wallet"}
@@ -218,7 +231,7 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
       <Button
         variant="outline"
         size="sm"
-        onClick={() => disconnect()}
+        onClick={handleDisconnect}
         disabled={disconnectLoading}
         className="flex justify-center items-center gap-2 hover:bg-destructive/10 hover:border-destructive/30 w-full hover:text-destructive"
       >

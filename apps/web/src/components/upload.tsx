@@ -12,6 +12,8 @@ import {
   EyeOff,
   Search,
   AlertTriangle,
+  CheckCircle,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/button";
 import { DragUpload } from "@/components/drag-upload";
@@ -325,7 +327,10 @@ export function Upload({
                                 <p className="text-xs text-muted-foreground">
                                   {file.size && file.size > 0 ? `${(file.size / 1024).toFixed(1)} KB` : 'Unknown size'}
                                   {file.metadata && (
-                                    <span className="ml-2 text-green-600">✓ Full Trace Map</span>
+                                    <span className="ml-2 text-green-600 flex items-center gap-1">
+                                      <CheckCircle className="w-3 h-3" />
+                                      Full Trace Map
+                                    </span>
                                   )}
                                 </p>
                               </div>
@@ -362,7 +367,10 @@ export function Upload({
                 {showMetadata && currentFileMetadata && cacheAnalysis && (
                   <div className="mt-6">
                     <div className="mb-4 p-4 bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-200/30 rounded-lg">
-                      <h4 className="font-medium text-sm mb-2">📋 Deletion Inventory: {currentFileName}</h4>
+                      <h4 className="font-medium text-sm mb-2 flex items-center gap-2">
+                        <FileText className="w-4 h-4" />
+                        Deletion Inventory: {currentFileName}
+                      </h4>
                       <p className="text-sm text-muted-foreground">
                         This comprehensive map shows <strong>every single piece of data</strong> that our secure deletion 
                         process will permanently destroy. Use this to verify complete data removal for compliance audits.

@@ -13,10 +13,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Secure Dump Universal - Template",
+  title: "Secure Dump Universal - Permanent Deletion, Proven Forever",
   description:
-    "Universal secure data dumping platform with blockchain verification",
-  keywords: ["blockchain", "security", "data", "encryption", "web3"],
+    "The first cryptographically verifiable data deletion platform. Enterprise-grade secure deletion with blockchain proof of compliance. When regulators ask 'prove it's gone,' you can.",
+  keywords: ["blockchain", "security", "data deletion", "compliance", "GDPR", "cryptographic proof", "web3"],
 };
 
 export default async function RootLayout({

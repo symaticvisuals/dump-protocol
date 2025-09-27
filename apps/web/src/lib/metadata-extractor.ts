@@ -750,7 +750,7 @@ export class MetadataExtractor {
     // Text fingerprinting
     ctx.textBaseline = 'top';
     ctx.font = '14px Arial';
-    ctx.fillText('Canvas fingerprint text 🔒', 2, 2);
+    ctx.fillText('Canvas fingerprint text [SECURE]', 2, 2);
     const textFingerprint = canvas.toDataURL();
 
     // WebGL fingerprinting

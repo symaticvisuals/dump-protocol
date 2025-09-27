@@ -19,7 +19,8 @@ import {
   Wifi,
   Battery,
   Monitor,
-  Palette
+  Palette,
+  Trash2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileMetadata, BrowserCacheAnalysis } from "@/lib/metadata-extractor";
@@ -513,8 +514,9 @@ export function MetadataDisplay({ metadata, cacheAnalysis, className }: Metadata
         <div className="flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
           <div>
-            <h4 className="font-medium text-sm text-green-900 dark:text-green-100">
-              🗑️ Complete Deletion Guarantee
+            <h4 className="font-medium text-sm text-green-900 dark:text-green-100 flex items-center gap-2">
+              <Trash2 className="w-4 h-4" />
+              Complete Deletion Guarantee
             </h4>
             <p className="text-sm text-green-800 dark:text-green-200 mt-1">
               <strong>Every single item above will be permanently destroyed.</strong> This includes all {securityWarnings + privacyWarnings} 

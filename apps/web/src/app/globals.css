@@ -47,6 +47,13 @@
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
+  
+  /* Permanency Theme Colors */
+  --color-ink: #0F172A;      /* Deep security blue */
+  --color-delete: #DC2626;   /* Permanent red */
+  --color-proof: #059669;    /* Proof green */
+  --color-bg: #FFFFFF;
+  --color-muted-bg: #F1F5F9;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -81,6 +88,11 @@
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
+  
+  /* Dark mode permanency colors */
+  --color-bg: #0B1020;
+  --color-ink: #E5E7EB;
+  --color-muted-bg: #0F172A;
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
@@ -118,6 +130,18 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  
+  /* Respect reduced motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
