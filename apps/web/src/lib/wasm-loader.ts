@@ -35,20 +35,20 @@ interface EncryptionRegistry {
 }
 
 export async function loadWasm(): Promise<WasmGlueModule> {
-  if (typeof window === 'undefined') {
-    throw new Error('WASM can only be loaded in the browser');
+  if (typeof window === "undefined") {
+    throw new Error("WASM can only be loaded in the browser");
   }
   // Dynamically import from public path at runtime; bundler should not rewrite
   // Dynamic import from a public path; instruct bundlers not to rewrite it.
   // Import from the public WASM directory
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  const mod = (await import(/* webpackIgnore: true */ '/wasm/wasm.js')) as unknown as WasmGlueModule;
+  const mod = (await import(
+    /* webpackIgnore: true */ "/wasm/wasm.js"
+  )) as unknown as WasmGlueModule;
   return mod;
 }
 
 // Minimal wrapper expected by Upload component
-type SecurityLevel = 'low' | 'medium' | 'high';
+type SecurityLevel = "low" | "medium" | "high";
 export interface ProcessOptions {
   securityLevel: SecurityLevel;
   algorithmIndex: number;
@@ -93,7 +93,6 @@ export const wasmLoader = {
       throw error;
     }
   },
-
   async processFileData(
     data: Uint8Array,
     filename: string,
