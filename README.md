@@ -317,3 +317,6 @@ For questions and support:
 ---
 
 **⚡ Built with Next.js 15, Rust, and Web3 technologies**
+
+
+Permanency of deletion
