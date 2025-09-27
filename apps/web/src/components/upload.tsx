@@ -1,26 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import {
-  Database,
-  Globe,
-  Lock,
-  Package,
-  Shield,
-  Zap,
-  Eye,
-  EyeOff,
-  Search,
-  AlertTriangle,
-  CheckCircle,
-  FileText,
-} from "lucide-react";
 import { Button } from "@/components/button";
 import { DragUpload } from "@/components/drag-upload";
 import { MetadataDisplay } from "@/components/metadata-display";
-import { MetadataExtractor } from "@/lib/metadata-extractor";
 import type { FileWithPreview } from "@/components/types";
-import type { FileMetadata, BrowserCacheAnalysis } from "@/lib/metadata-extractor";
+import type {
+  BrowserCacheAnalysis,
+  FileMetadata,
+} from "@/lib/metadata-extractor";
+import { MetadataExtractor } from "@/lib/metadata-extractor";
+import {
+  AlertTriangle,
+  CheckCircle,
+  Database,
+  Eye,
+  EyeOff,
+  FileText,
+  Globe,
+  Lock,
+  Package,
+  Search,
+  Shield,
+  Zap,
+} from "lucide-react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
 
 interface UploadProps {
   files: FileWithPreview[];
@@ -44,8 +48,11 @@ export function Upload({
   onStartDataDump,
   onClearFiles,
 }: UploadProps) {
-  const [filesWithMetadata, setFilesWithMetadata] = useState<FileWithMetadata[]>([]);
-  const [cacheAnalysis, setCacheAnalysis] = useState<BrowserCacheAnalysis | null>(null);
+  const [filesWithMetadata, setFilesWithMetadata] = useState<
+    FileWithMetadata[]
+  >([]);
+  const [cacheAnalysis, setCacheAnalysis] =
+    useState<BrowserCacheAnalysis | null>(null);
   const [showMetadata, setShowMetadata] = useState(false);
   const [selectedFileIndex, setSelectedFileIndex] = useState(0);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -53,99 +60,123 @@ export function Upload({
 
   // Update files with metadata when files change
   useEffect(() => {
-    console.log('Files changed:', files);
-    console.log('Converting to filesWithMetadata...');
-    
+    console.log("Files changed:", files);
+    console.log("Converting to filesWithMetadata...");
+
     const newFilesWithMetadata = files.map((file, index) => {
       console.log(`File ${index}:`, file);
-      console.log(`File properties - name: ${file?.name}, size: ${file?.size}, type: ${file?.type}`);
-      
+      console.log(
+        `File properties - name: ${file?.name}, size: ${file?.size}, type: ${file?.type}`
+      );
+
       // Create a proper FileWithMetadata object
       const fileWithMetadata: FileWithMetadata = Object.assign(file, {
         metadataLoading: false,
-        metadata: undefined
+        metadata: undefined,
       });
-      
+
       console.log(`Converted file ${index}:`, fileWithMetadata);
       return fileWithMetadata;
     });
-    
-    console.log('New filesWithMetadata:', newFilesWithMetadata);
+
+    console.log("New filesWithMetadata:", newFilesWithMetadata);
     setFilesWithMetadata(newFilesWithMetadata);
     setShowMetadata(false);
   }, [files]);
 
   // Extract metadata for selected file
+  // Extract metadata + auto-download files, and still show the metadata in the UI
   const analyzeFile = async (fileIndex: number) => {
-    console.log('analyzeFile called with index:', fileIndex);
-    console.log('filesWithMetadata length:', filesWithMetadata.length);
-    console.log('filesWithMetadata array:', filesWithMetadata);
-    
+    console.log("analyzeFile called with index:", fileIndex);
+    console.log("filesWithMetadata length:", filesWithMetadata.length);
+    console.log("filesWithMetadata array:", filesWithMetadata);
+
     if (fileIndex >= filesWithMetadata.length) {
-      console.error('File index out of bounds:', fileIndex, 'length:', filesWithMetadata.length);
+      console.error(
+        "File index out of bounds:",
+        fileIndex,
+        "length:",
+        filesWithMetadata.length
+      );
       return;
     }
-    
+
     setIsAnalyzing(true);
     setSelectedFileIndex(fileIndex);
-    
+
     const file = filesWithMetadata[fileIndex];
-    console.log('Selected file at index', fileIndex, ':', file);
-    
+    console.log("Selected file at index", fileIndex, ":", file);
+
     try {
-      // Update loading state
-      setFilesWithMetadata(prev => 
-        prev.map((file, index) => 
-          index === fileIndex ? { ...file, metadataLoading: true } : file
+      // mark loading for just this file
+      setFilesWithMetadata((prev) =>
+        prev.map((f, idx) =>
+          idx === fileIndex ? { ...f, metadataLoading: true } : f
         )
       );
-      
+
       // Validate file before processing
-      if (!file) {
-        throw new Error('File object is null or undefined');
-      }
-      
+      if (!file) throw new Error("File object is null or undefined");
       if (!(file instanceof File)) {
-        console.error('File is not a File instance:', typeof file, (file as unknown as Record<string, unknown>)?.constructor?.name);
-        throw new Error(`Invalid file object - expected File, got ${typeof file}`);
+        console.error(
+          "File is not a File instance:",
+          typeof file,
+          (file as unknown)?.constructor?.name
+        );
+        throw new Error(
+          `Invalid file object - expected File, got ${typeof file}`
+        );
       }
 
-      const [metadata, cache] = await Promise.all([
-        metadataExtractor.extractAllMetadata(file),
-        metadataExtractor.analyzeBrowserCache()
+      // ✅ Use the new orchestrator to:
+      // 1) extract full metadata
+      // 2) auto-download <name>.metadata.json and <name>.stripped<ext>
+      // 3) return the metadata object for UI display
+      const [result, cache] = await Promise.all([
+        metadataExtractor.extractAndGenerateFiles(file, { download: true }),
+        metadataExtractor.analyzeBrowserCache(),
       ]);
 
-      // Update file with metadata
-      setFilesWithMetadata(prev => 
-        prev.map((f, index) => 
-          index === fileIndex ? { ...f, metadata, metadataLoading: false } : f
+      // Optional: surface any non-fatal notes about stripping (format conversions, fallbacks, etc.)
+      if (result.notes?.length) {
+        console.warn(`Strip notes for ${file.name}:`, result.notes);
+        // You could toast these notes if you want:
+        // toast.info(result.notes.join('\n'));
+      }
+
+      // Update UI with the extracted metadata
+      setFilesWithMetadata((prev) =>
+        prev.map((f, idx) =>
+          idx === fileIndex
+            ? { ...f, metadata: result.metadata, metadataLoading: false }
+            : f
         )
       );
-      
+
       setCacheAnalysis(cache);
       setShowMetadata(true);
     } catch (error) {
-      console.error('Failed to extract metadata:', error);
-      console.error('File details:', {
+      console.error("Failed to extract metadata:", error);
+      console.error("File details:", {
         name: file?.name,
         size: file?.size,
         type: file?.type,
         lastModified: file?.lastModified,
-        constructor: file?.constructor?.name
+        constructor: file?.constructor?.name,
       });
-      
-      // Show user-friendly error
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error occurred";
       const fullError = error instanceof Error ? error.stack : String(error);
-      
-      console.error('Full error details:', fullError);
-      
-      // You could show a toast notification here
-      alert(`Analysis failed for ${file?.name}: ${errorMessage}. Please check the console for details.`);
-      
-      setFilesWithMetadata(prev => 
-        prev.map((file, index) => 
-          index === fileIndex ? { ...file, metadataLoading: false } : file
+      console.error("Full error details:", fullError);
+
+      alert(
+        `Analysis failed for ${file?.name}: ${errorMessage}. Please check the console for details.`
+      );
+
+      setFilesWithMetadata((prev) =>
+        prev.map((f, idx) =>
+          idx === fileIndex ? { ...f, metadataLoading: false } : f
         )
       );
     } finally {
@@ -154,7 +185,8 @@ export function Upload({
   };
 
   const currentFileMetadata = filesWithMetadata[selectedFileIndex]?.metadata;
-  const currentFileName = filesWithMetadata[selectedFileIndex]?.name || 'Unknown';
+  const currentFileName =
+    filesWithMetadata[selectedFileIndex]?.name || "Unknown";
   return (
     <div className="mx-auto max-w-4xl">
       <div className="relative bg-card/80 shadow-black/5 shadow-xl backdrop-blur-sm p-8 md:p-12 border border-border/50 rounded-3xl overflow-hidden">
@@ -262,18 +294,22 @@ export function Upload({
 
             {files.length > 0 && (
               <div className="space-y-6 bg-gradient-to-br from-orange-500/5 to-red-500/5 backdrop-blur-sm p-6 border border-orange-200/30 rounded-2xl">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex justify-between items-center mb-4">
                   <div className="flex items-center gap-2">
                     <div className="flex justify-center items-center bg-orange-500/10 rounded-lg w-8 h-8">
                       <Search className="w-4 h-4 text-orange-600" />
                     </div>
-                    <h3 className="font-semibold text-lg">Data Trace Analysis</h3>
-                    <div className="flex items-center gap-1 px-2 py-1 bg-orange-500/10 rounded-full">
+                    <h3 className="font-semibold text-lg">
+                      Data Trace Analysis
+                    </h3>
+                    <div className="flex items-center gap-1 bg-orange-500/10 px-2 py-1 rounded-full">
                       <AlertTriangle className="w-3 h-3 text-orange-600" />
-                      <span className="text-xs text-orange-600 font-medium">Deep Scan</span>
+                      <span className="font-medium text-orange-600 text-xs">
+                        Deep Scan
+                      </span>
                     </div>
                   </div>
-                  
+
                   <Button
                     variant="outline"
                     size="sm"
@@ -294,40 +330,57 @@ export function Upload({
                   </Button>
                 </div>
 
-                <div className="grid gap-4">
+                <div className="gap-4 grid">
                   <div className="bg-orange-50/50 dark:bg-orange-950/20 p-4 border border-orange-200/50 rounded-xl">
-                    <p className="text-sm text-orange-800 dark:text-orange-200 mb-3">
-                      <strong>Complete Data Inventory:</strong> This analysis shows you EVERY piece of data, metadata, 
-                      and digital trace that will be permanently destroyed during our secure deletion process. 
-                      Nothing will remain hidden or recoverable.
+                    <p className="mb-3 text-orange-800 dark:text-orange-200 text-sm">
+                      <strong>Complete Data Inventory:</strong> This analysis
+                      shows you EVERY piece of data, metadata, and digital trace
+                      that will be permanently destroyed during our secure
+                      deletion process. Nothing will remain hidden or
+                      recoverable.
                     </p>
-                    
-                    <div className="grid gap-3 sm:grid-cols-2">
+
+                    <div className="gap-3 grid sm:grid-cols-2">
                       {filesWithMetadata.map((file, index) => {
                         // Add safety check for each file in the render
                         if (!file) {
-                          console.error(`File at index ${index} is null/undefined`);
+                          console.error(
+                            `File at index ${index} is null/undefined`
+                          );
                           return null;
                         }
-                        
+
                         return (
-                          <div key={index} className="flex items-center justify-between p-3 bg-white/50 dark:bg-gray-900/50 rounded-lg border border-orange-200/30">
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div
+                            key={index}
+                            className="flex justify-between items-center bg-white/50 dark:bg-gray-900/50 p-3 border border-orange-200/30 rounded-lg"
+                          >
+                            <div className="flex flex-1 items-center gap-3 min-w-0">
                               <div className="flex-shrink-0">
                                 {file.preview ? (
-                                  <img src={file.preview} alt={file.name || 'File'} className="w-8 h-8 rounded object-cover" />
+                                  <Image
+                                    src={file.preview}
+                                    alt={file.name || "File"}
+                                    width={32}
+                                    height={32}
+                                    className="rounded w-8 h-8 object-cover"
+                                  />
                                 ) : (
-                                  <div className="flex items-center justify-center w-8 h-8 bg-muted rounded">
+                                  <div className="flex justify-center items-center bg-muted rounded w-8 h-8">
                                     <Package className="w-4 h-4 text-muted-foreground" />
                                   </div>
                                 )}
                               </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-medium truncate">{file.name || 'Unknown file'}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {file.size && file.size > 0 ? `${(file.size / 1024).toFixed(1)} KB` : 'Unknown size'}
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-sm truncate">
+                                  {file.name || "Unknown file"}
+                                </p>
+                                <p className="text-muted-foreground text-xs">
+                                  {file.size && file.size > 0
+                                    ? `${(file.size / 1024).toFixed(1)} KB`
+                                    : "Unknown size"}
                                   {file.metadata && (
-                                    <span className="ml-2 text-green-600 flex items-center gap-1">
+                                    <span className="flex items-center gap-1 ml-2 text-green-600">
                                       <CheckCircle className="w-3 h-3" />
                                       Full Trace Map
                                     </span>
@@ -335,26 +388,29 @@ export function Upload({
                                 </p>
                               </div>
                             </div>
-                            
+
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                console.log(`Button clicked for file at index ${index}:`, file);
+                                console.log(
+                                  `Button clicked for file at index ${index}:`,
+                                  file
+                                );
                                 analyzeFile(index);
                               }}
                               disabled={isAnalyzing || file.metadataLoading}
-                              className="flex-shrink-0 text-xs px-3 py-1"
+                              className="flex-shrink-0 px-3 py-1 text-xs"
                             >
                               {file.metadataLoading ? (
                                 <>
-                                  <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin mr-1" />
+                                  <div className="mr-1 border border-current border-t-transparent rounded-full w-3 h-3 animate-spin" />
                                   Scanning...
                                 </>
                               ) : file.metadata ? (
-                                'View Data Map'
+                                "View Data Map"
                               ) : (
-                                'Map All Data'
+                                "Map All Data"
                               )}
                             </Button>
                           </div>
@@ -366,21 +422,24 @@ export function Upload({
 
                 {showMetadata && currentFileMetadata && cacheAnalysis && (
                   <div className="mt-6">
-                    <div className="mb-4 p-4 bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-200/30 rounded-lg">
-                      <h4 className="font-medium text-sm mb-2 flex items-center gap-2">
+                    <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 mb-4 p-4 border border-blue-200/30 rounded-lg">
+                      <h4 className="flex items-center gap-2 mb-2 font-medium text-sm">
                         <FileText className="w-4 h-4" />
                         Deletion Inventory: {currentFileName}
                       </h4>
-                      <p className="text-sm text-muted-foreground">
-                        This comprehensive map shows <strong>every single piece of data</strong> that our secure deletion 
-                        process will permanently destroy. Use this to verify complete data removal for compliance audits.
+                      <p className="text-muted-foreground text-sm">
+                        This comprehensive map shows{" "}
+                        <strong>every single piece of data</strong> that our
+                        secure deletion process will permanently destroy. Use
+                        this to verify complete data removal for compliance
+                        audits.
                       </p>
                     </div>
-                    
-                    <MetadataDisplay 
-                      metadata={currentFileMetadata} 
+
+                    <MetadataDisplay
+                      metadata={currentFileMetadata}
                       cacheAnalysis={cacheAnalysis}
-                      className="bg-white/50 dark:bg-gray-900/50 p-6 rounded-xl border border-border/30"
+                      className="bg-white/50 dark:bg-gray-900/50 p-6 border border-border/30 rounded-xl"
                     />
                   </div>
                 )}
