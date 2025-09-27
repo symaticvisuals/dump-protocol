@@ -1,0 +1,14 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "contracts",
+      "dependencies": {
+        "@pythnetwork/entropy-sdk-solidity": "^2.0.0",
+      },
+    },
+  },
+  "packages": {
+    "@pythnetwork/entropy-sdk-solidity": ["@pythnetwork/entropy-sdk-solidity@2.0.0", "", {}, "sha512-VgxSax4e58skgffYrHkd6V0dSR8jxzpoY2ugLJJTxavyBYfPncrirwg+WzuknUa0bFmeCE3G335nWSZbJDOjVQ=="],
+  }
+}
