@@ -1,0 +1,18 @@
+{
+    "sysroot_src": null,
+    "crates": [
+        {
+            "root_module": "packages/wasm/src/lib.rs",
+            "edition": "2021",
+            "deps": [],
+            "cfg": [
+                "debug_assertions"
+            ],
+            "env": {},
+            "proc_macro_dylib_path": null,
+            "is_workspace_member": true,
+            "display_name": "wasm",
+            "target": "wasm32-unknown-unknown"
+        }
+    ]
+}
