@@ -1,11 +1,11 @@
 {
   "version": 2,
   "framework": "nextjs",
-  "installCommand": "corepack enable && corepack prepare pnpm@9.12.3 --activate && rm -rf node_modules apps/*/node_modules packages/*/node_modules && pnpm install",
+  "installCommand": "corepack enable && corepack prepare pnpm@9.12.3 --activate && pnpm -C apps/web install --no-frozen-lockfile",
   "env": {
     "NODE_VERSION": "20"
   },
-  "buildCommand": "pnpm -w --filter web install --no-frozen-lockfile && pnpm -w --filter web run clean && pnpm -w --filter web build",
+  "buildCommand": "pnpm -C apps/web run clean && pnpm -C apps/web build",
   "functions": {
     "apps/web/src/app/**": {
       "maxDuration": 30
