@@ -11,7 +11,10 @@
     "build:shared": "pnpm --filter shared-utils build",
     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules pnpm-lock.yaml"
   },
-  "packageManager": "pnpm@9.10.0",
+  "packageManager": "pnpm@9.12.3",
+  "engines": {
+    "node": "20.x"
+  },
   "workspaces": [
     "apps/*",
     "packages/*",
