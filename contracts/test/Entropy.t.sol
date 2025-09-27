@@ -80,7 +80,7 @@ contract DumpEntropyTest is Test {
         vm.deal(user3, 10 ether);
     }
     
-    function test_Constructor() public {
+    function test_Constructor() public view {
         assertEq(address(dumpEntropy.entropy()), address(mockEntropy));
     }
     
@@ -168,7 +168,7 @@ contract DumpEntropyTest is Test {
         assertEq(result.requester, user1);
     }
     
-    function test_MapRandomNumber() public {
+    function test_MapRandomNumber() public view {
         // Test mapping with different random numbers
         bytes32 random1 = keccak256(abi.encode(1));
         bytes32 random2 = keccak256(abi.encode(1000));
