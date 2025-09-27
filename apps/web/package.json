@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "prebuild": "sh -c 'mkdir -p public/wasm && if [ -d ../../packages/wasm/pkg ]; then cp -R ../../packages/wasm/pkg/* public/wasm/; fi'",
+    "prebuild": "sh -c 'mkdir -p public/wasm public/ffmpeg && if [ -d ../../packages/wasm/pkg ]; then cp -R ../../packages/wasm/pkg/* public/wasm/; fi; if [ -d node_modules/@ffmpeg/core/dist ]; then cp node_modules/@ffmpeg/core/dist/ffmpeg-core.* public/ffmpeg/; fi'",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
