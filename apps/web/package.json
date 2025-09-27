@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "prebuild": "sh -c 'mkdir -p public/wasm && if [ -d ../../packages/wasm/pkg ]; then cp -R ../../packages/wasm/pkg/* public/wasm/; fi'",
-    "build": "next build --turbopack",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "clean": "rm -rf .next"
