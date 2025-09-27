@@ -10,7 +10,8 @@
     "build:wasm": "cd packages/wasm && bun run build",
     "build:contracts": "cd contracts && bun run build",
     "test": "bun run test",
-    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules"
+    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules",
+    "postinstall": "cargo build --target wasm32-unknown-unknown --release && wasm-pack build packages/wasm-lib"
   },
   "packageManager": "bun@1.0.0",
   "workspaces": [
