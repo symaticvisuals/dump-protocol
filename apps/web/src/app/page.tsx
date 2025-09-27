@@ -22,8 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { sepolia } from "@account-kit/infra";
-import AlchemySmartWallet, { createSmartWalletWithUI } from "@/utils/walletService";
+import { useUser, useSmartAccountClient, useAuthModal, useLogout, useSignerStatus } from "@account-kit/react";
 import { Button } from "@/components/button";
 import { DragUpload } from "@/components/drag-upload";
 import { Navigation } from "@/components/navigation";
@@ -76,11 +75,20 @@ export default function Home() {
     successRate: 99.2,
   });
   const [dumpingSteps, setDumpingSteps] = useState<ProcessStep[]>([]);
-  const [walletStatus, setWalletStatus] = useState<
-    "disconnected" | "connecting" | "connected" | "error"
-  >("disconnected");
-  const [wallet, setWallet] = useState<AlchemySmartWallet | null>(null);
-  const [walletAddress, setWalletAddress] = useState<string | undefined>();
+  // Use Alchemy React hooks
+  const user = useUser();
+  const { client } = useSmartAccountClient({
+    type: "LightAccount",
+  });
+  const { openAuthModal } = useAuthModal();
+  const { logout } = useLogout();
+  const signerStatus = useSignerStatus();
+  
+  // Derive wallet status from user and client state
+  const walletStatus: "disconnected" | "connecting" | "connected" | "error" = 
+    signerStatus.isInitializing ? "connecting" :
+    user && client ? "connected" : "disconnected";
+  const walletAddress = client?.getAddress();
 
   // Simulate real-time updates
   useEffect(() => {
@@ -94,6 +102,11 @@ export default function Home() {
 
     return () => clearInterval(interval);
   }, []);
+
+  const handleWalletDisconnect = () => {
+    // Use Alchemy's logout function for proper disconnection
+    logout();
+  };
 
   const navigationItems = [
     {
@@ -1089,26 +1102,11 @@ export default function Home() {
           status: walletStatus,
           address: walletAddress,
           chainName: "Sepolia",
-          onConnect: async () => {
-            try {
-              if (walletStatus === "connected") return;
-              setWalletStatus("connecting");
-              const apiKey = (process.env.NEXT_PUBLIC_ALCHEMY_API_KEY || "") as string;
-              const w = await createSmartWalletWithUI(apiKey, sepolia);
-              setWallet(w);
-              const addr = w.getAddress();
-              setWalletAddress(addr);
-              setWalletStatus("connected");
-            } catch (e) {
-              console.error("Wallet connect failed", e);
-              setWalletStatus("error");
-            }
+          onConnect: () => {
+            if (walletStatus === "connected") return;
+            openAuthModal();
           },
-          onDisconnect: () => {
-            setWallet(null);
-            setWalletAddress(undefined);
-            setWalletStatus("disconnected");
-          },
+          onDisconnect: handleWalletDisconnect,
         }}
       >
         <Navigation
@@ -1121,6 +1119,7 @@ export default function Home() {
       <div className="z-10 relative flex-1">
         <div className="p-8">{renderContent()}</div>
       </div>
+
     </div>
   );
 }

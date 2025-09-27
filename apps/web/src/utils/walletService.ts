@@ -1,13 +1,15 @@
 import {
   createModularAccountAlchemyClient,
-  AlchemySmartAccountClient,
 } from "@account-kit/smart-contracts";
-import { sepolia, Chain, alchemy } from "@account-kit/infra";
+import type { SmartAccountClient } from "@aa-sdk/core";
+import { sepolia, alchemy } from "@account-kit/infra";
+import type { Chain } from "viem";
 import {
   createSmartWalletClient,
   type SmartWalletClient,
 } from "@account-kit/wallet-client";
-import { LocalAccountSigner, type Hex } from "@aa-sdk/core";
+import { LocalAccountSigner } from "@aa-sdk/core";
+import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 
 // Types for better type safety
@@ -59,7 +61,7 @@ class AlchemySmartWallet {
   private apiKey: string;
   private privateKey: Hex;
   private chain: Chain;
-  private client: AlchemySmartAccountClient | null = null;
+  private client: SmartAccountClient | null = null;
   private walletClient: SmartWalletClient | null = null;
   private address: Hex | null = null;
 
@@ -88,7 +90,7 @@ class AlchemySmartWallet {
       });
 
       // Get the smart wallet address
-      this.address = this.client.getAddress();
+      this.address = this.client.account?.address as Hex;
 
       console.log("Smart Wallet initialized successfully!");
       console.log("Smart Wallet Address:", this.address);
@@ -280,7 +282,7 @@ class AlchemySmartWallet {
   /**
    * Get the client instance for advanced operations
    */
-  getClient(): AlchemySmartAccountClient {
+  getClient(): SmartAccountClient {
     if (!this.client) {
       throw new Error("Wallet not initialized. Call initialize() first.");
     }
@@ -316,6 +318,8 @@ export async function createSmartWallet(
 
 /**
  * Helper to create the Smart Wallet API client path and kick off the connect flow.
+ * This creates a new ephemeral account each time for demonstration.
+ * In production, you'd want to persist or authenticate the signer.
  */
 export async function createSmartWalletWithUI(
   apiKey: string,
@@ -323,6 +327,19 @@ export async function createSmartWalletWithUI(
 ): Promise<AlchemySmartWallet> {
   const wallet = new AlchemySmartWallet(apiKey, normalizePrivateKey(generatePrivateKey()), chain);
   await wallet.initializeWithSmartWalletUI();
+  return wallet;
+}
+
+/**
+ * Helper to create a Smart Wallet with an existing private key (for persistent accounts)
+ */
+export async function createSmartWalletWithPrivateKey(
+  apiKey: string,
+  privateKey: string,
+  chain?: Chain
+): Promise<AlchemySmartWallet> {
+  const wallet = new AlchemySmartWallet(apiKey, privateKey, chain);
+  await wallet.initialize();
   return wallet;
 }
 
