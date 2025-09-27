@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "../utils";
+import { cn } from "@/lib/utils";
 import { ChevronRight, Home } from "lucide-react";
 
 interface BreadcrumbItem {

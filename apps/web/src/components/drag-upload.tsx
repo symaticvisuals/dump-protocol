@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useDropzone } from "react-dropzone";
-import { cn } from "../utils";
+import { cn } from "@/lib/utils";
 import { Upload, File, X, Folder } from "lucide-react";
 
 interface FileWithPreview extends File {

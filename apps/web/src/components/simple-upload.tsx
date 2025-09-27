@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useDropzone } from "react-dropzone";
-import { cn } from "../utils";
+import { cn } from "@/lib/utils";
 import { Upload, X } from "lucide-react";
 
 interface SimpleUploadProps {
