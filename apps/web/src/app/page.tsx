@@ -1083,6 +1083,7 @@ export default function Home() {
         <Navigation
           items={navigationItems}
           onItemClick={(item) => setActiveView(item.href)}
+          collapsed={sidebarCollapsed}
         />
       </Sidebar>
 
