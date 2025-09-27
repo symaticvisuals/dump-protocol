@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Inter } from "next/font/google";
-import { cn } from "shared-ui";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
 const inter = Inter({

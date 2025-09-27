@@ -22,16 +22,15 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-  Button,
-  DragUpload,
-  Navigation,
-  ProcessStepper,
-  Sidebar,
-  StatsCard,
-  type FileWithPreview,
-  type ProcessStep,
-} from "shared-ui";
+import { sepolia } from "@account-kit/infra";
+import AlchemySmartWallet, { createSmartWalletWithUI } from "@/utils/walletService";
+import { Button } from "@/components/button";
+import { DragUpload } from "@/components/drag-upload";
+import { Navigation } from "@/components/navigation";
+import { ProcessStepper } from "@/components/process-stepper";
+import { Sidebar } from "@/components/sidebar";
+import { StatsCard } from "@/components/stats-card";
+import type { FileWithPreview, ProcessStep } from "@/components/types";
 
 // Mock data for demonstration
 const mockDataDumps = [
@@ -77,6 +76,11 @@ export default function Home() {
     successRate: 99.2,
   });
   const [dumpingSteps, setDumpingSteps] = useState<ProcessStep[]>([]);
+  const [walletStatus, setWalletStatus] = useState<
+    "disconnected" | "connecting" | "connected" | "error"
+  >("disconnected");
+  const [wallet, setWallet] = useState<AlchemySmartWallet | null>(null);
+  const [walletAddress, setWalletAddress] = useState<string | undefined>();
 
   // Simulate real-time updates
   useEffect(() => {
@@ -1081,6 +1085,31 @@ export default function Home() {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
         expandedWidthClass="w-96"
         className="top-0 sticky h-auto"
+        walletControls={{
+          status: walletStatus,
+          address: walletAddress,
+          chainName: "Sepolia",
+          onConnect: async () => {
+            try {
+              if (walletStatus === "connected") return;
+              setWalletStatus("connecting");
+              const apiKey = (process.env.NEXT_PUBLIC_ALCHEMY_API_KEY || "") as string;
+              const w = await createSmartWalletWithUI(apiKey, sepolia);
+              setWallet(w);
+              const addr = w.getAddress();
+              setWalletAddress(addr);
+              setWalletStatus("connected");
+            } catch (e) {
+              console.error("Wallet connect failed", e);
+              setWalletStatus("error");
+            }
+          },
+          onDisconnect: () => {
+            setWallet(null);
+            setWalletAddress(undefined);
+            setWalletStatus("disconnected");
+          },
+        }}
       >
         <Navigation
           items={navigationItems}

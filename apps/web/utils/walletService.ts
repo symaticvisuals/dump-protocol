@@ -2,8 +2,13 @@ import {
   createModularAccountAlchemyClient,
   AlchemySmartAccountClient,
 } from "@account-kit/smart-contracts";
-import { sepolia, Chain } from "@account-kit/infra";
+import { sepolia, Chain, alchemy } from "@account-kit/infra";
+import {
+  createSmartWalletClient,
+  type SmartWalletClient,
+} from "@account-kit/wallet-client";
 import { LocalAccountSigner, type Hex } from "@aa-sdk/core";
+import { generatePrivateKey } from "viem/accounts";
 
 // Types for better type safety
 interface UserOperation {
@@ -29,19 +34,39 @@ interface InitResult {
 }
 
 // Configuration
-const ALCHEMY_API_KEY = process.env.ALCHEMY_API_KEY || "";
-const PRIVATE_KEY = (process.env.PRIVATE_KEY || "0x") as Hex;
+// Prefer NEXT_PUBLIC var in browser builds, fallback to non-public for server
+const ALCHEMY_API_KEY =
+  (process.env.NEXT_PUBLIC_ALCHEMY_API_KEY || process.env.ALCHEMY_API_KEY || "");
+const PRIVATE_KEY = (process.env.PRIVATE_KEY || process.env.NEXT_PUBLIC_DEV_PRIVATE_KEY || "");
+
+function normalizePrivateKey(input: string): Hex {
+  const raw = (input || "").trim().replace(/^"|"$/g, "");
+  if (!raw || raw === "0x" || /your_.*private_key/i.test(raw)) {
+    throw new Error(
+      "Missing or placeholder private key. Set NEXT_PUBLIC_DEV_PRIVATE_KEY to a 0x-prefixed 32-byte hex string for development."
+    );
+  }
+  const noPrefix = raw.startsWith("0x") ? raw.slice(2) : raw;
+  if (!/^[0-9a-fA-F]{64}$/.test(noPrefix)) {
+    throw new Error(
+      "Invalid private key format. Expected 64 hex chars (32 bytes), optionally 0x-prefixed."
+    );
+  }
+  return ("0x" + noPrefix) as Hex;
+}
 
 class AlchemySmartWallet {
   private apiKey: string;
   private privateKey: Hex;
   private chain: Chain;
   private client: AlchemySmartAccountClient | null = null;
+  private walletClient: SmartWalletClient | null = null;
   private address: Hex | null = null;
 
-  constructor(apiKey: string, privateKey: Hex, chain: Chain = sepolia) {
+  constructor(apiKey: string, privateKey: string | Hex, chain: Chain = sepolia) {
     this.apiKey = apiKey;
-    this.privateKey = privateKey;
+    // Normalize early to surface readable errors to the caller
+    this.privateKey = typeof privateKey === "string" ? normalizePrivateKey(privateKey) : privateKey;
     this.chain = chain;
   }
 
@@ -57,7 +82,7 @@ class AlchemySmartWallet {
 
       // Create the modular account client
       this.client = await createModularAccountAlchemyClient({
-        apiKey: this.apiKey,
+        transport: alchemy({ apiKey: this.apiKey }),
         chain: this.chain,
         signer,
       });
@@ -74,6 +99,37 @@ class AlchemySmartWallet {
       };
     } catch (error) {
       console.error("Error initializing smart wallet:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Initialize using Alchemy Smart Wallet Client (API SDK) and trigger connect flow.
+   * This path aligns with the Smart Wallet Quickstart and can surface the Smart Wallet UI.
+   * Note: Avoid using raw private keys in production.
+   */
+  async initializeWithSmartWalletUI(): Promise<InitResult> {
+    try {
+      // Use an ephemeral dev signer by default. In production, replace with
+      // an authenticated signer (e.g., embedded/passkey) per Alchemy docs.
+      const ephemeral = LocalAccountSigner.privateKeyToAccountSigner(
+        generatePrivateKey()
+      );
+
+      this.walletClient = createSmartWalletClient({
+        transport: alchemy({ apiKey: this.apiKey }),
+        chain: this.chain,
+        signer: ephemeral,
+      });
+
+      // Request or create an account for this signer. Depending on configuration,
+      // this can engage Smart Wallet’s hosted flow.
+      const account = await this.walletClient.requestAccount();
+      this.address = account.address as Hex;
+
+      return { success: true, address: this.address };
+    } catch (error) {
+      console.error("Error initializing Smart Wallet UI:", error);
       throw error;
     }
   }
@@ -171,7 +227,7 @@ class AlchemySmartWallet {
   /**
    * Sign typed data (EIP-712)
    */
-  async signTypedData(typedData: any): Promise<SignResult> {
+  async signTypedData(typedData: unknown): Promise<SignResult> {
     try {
       if (!this.client) {
         throw new Error("Wallet not initialized. Call initialize() first.");
@@ -230,6 +286,16 @@ class AlchemySmartWallet {
     }
     return this.client;
   }
+
+  /** Get Smart Wallet API client (UI/Wallet server) */
+  getSmartWalletClient(): SmartWalletClient {
+    if (!this.walletClient) {
+      throw new Error(
+        "Smart Wallet client not initialized. Call initializeWithSmartWalletUI() first."
+      );
+    }
+    return this.walletClient;
+  }
 }
 
 // Export the class and a helper function
@@ -240,7 +306,7 @@ export default AlchemySmartWallet;
  */
 export async function createSmartWallet(
   apiKey: string,
-  privateKey: Hex,
+  privateKey: string | Hex,
   chain?: Chain
 ): Promise<AlchemySmartWallet> {
   const wallet = new AlchemySmartWallet(apiKey, privateKey, chain);
@@ -248,7 +314,20 @@ export async function createSmartWallet(
   return wallet;
 }
 
+/**
+ * Helper to create the Smart Wallet API client path and kick off the connect flow.
+ */
+export async function createSmartWalletWithUI(
+  apiKey: string,
+  chain?: Chain
+): Promise<AlchemySmartWallet> {
+  const wallet = new AlchemySmartWallet(apiKey, normalizePrivateKey(generatePrivateKey()), chain);
+  await wallet.initializeWithSmartWalletUI();
+  return wallet;
+}
+
 // Example usage (for testing)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function exampleUsage(): Promise<void> {
   try {
     // Initialize wallet
