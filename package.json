@@ -3,16 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "cd apps/web && bun dev",
-    "build": "cd apps/web && bun run build",
-    "start": "cd apps/web && bun start",
-    "lint": "cd apps/web && bun run lint",
-    "build:wasm": "cd packages/wasm && bun run build",
-    "build:contracts": "cd contracts && bun run build",
-    "test": "bun run test",
-    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules"
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "start": "pnpm --filter web start",
+    "lint": "pnpm --filter web lint",
+    "build:wasm": "pnpm --filter wasm build",
+    "build:shared": "pnpm --filter shared-utils build",
+    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules pnpm-lock.yaml"
   },
-  "packageManager": "bun@1.0.0",
+  "packageManager": "pnpm@9.10.0",
   "workspaces": [
     "apps/*",
     "packages/*",
