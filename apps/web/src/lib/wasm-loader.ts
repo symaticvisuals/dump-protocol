@@ -17,19 +17,21 @@ interface WasmGlueModule {
 }
 
 export async function loadWasm(): Promise<WasmGlueModule> {
-  if (typeof window === 'undefined') {
-    throw new Error('WASM can only be loaded in the browser');
+  if (typeof window === "undefined") {
+    throw new Error("WASM can only be loaded in the browser");
   }
   // Dynamically import from public path at runtime; bundler should not rewrite
   // Dynamic import from a public path; instruct bundlers not to rewrite it.
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore
-  const mod = (await import(/* webpackIgnore: true */ '/wasm/wasm.js')) as unknown as WasmGlueModule;
+  const mod = (await import(
+    /* webpackIgnore: true */ "/wasm/wasm.js"
+  )) as unknown as WasmGlueModule;
   return mod;
 }
 
 // Minimal wrapper expected by Upload component
-type SecurityLevel = 'low' | 'medium' | 'high';
+type SecurityLevel = "low" | "medium" | "high";
 export interface ProcessOptions {
   securityLevel: SecurityLevel;
   algorithmIndex: number;
@@ -49,13 +51,12 @@ export const wasmLoader = {
     if (initialized) return;
     const mod = await loadWasm();
     // wasm-pack glue usually exports a default init function
-    if (typeof mod.default === 'function') {
+    if (typeof mod.default === "function") {
       await mod.default();
     }
     wasmModule = mod;
     initialized = true;
   },
-
   async processFileData(
     data: Uint8Array,
     _filename: string,
@@ -68,10 +69,14 @@ export const wasmLoader = {
         // Best-effort lazy init
         await this.initialize();
       }
-      const levelMap: Record<SecurityLevel, number> = { low: 0, medium: 1, high: 2 };
+      const levelMap: Record<SecurityLevel, number> = {
+        low: 0,
+        medium: 1,
+        high: 2,
+      };
       const level = levelMap[_options.securityLevel] ?? 1;
       const fn: MaybeProcessBytes | undefined = wasmModule?.process_bytes;
-      if (typeof fn === 'function') {
+      if (typeof fn === "function") {
         const out = await fn(data, _options.algorithmIndex, level);
         return { success: true, processedData: out };
       }
