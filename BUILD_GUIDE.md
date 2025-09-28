@@ -4,10 +4,15 @@ This guide covers all the build scripts and commands available in the main `pack
 
 ## 📋 Prerequisites
 
+### Required
 - **Node.js**: >=20.0.0
 - **pnpm**: 9.x (package manager)
+
+### Optional (for WASM builds)
 - **Rust**: Latest stable version
 - **wasm-pack**: Latest version (`cargo install wasm-pack`)
+
+> **Note**: If Rust/wasm-pack are not installed, the build will skip WASM compilation and use pre-built binaries or fallback implementations.
 
 ## 🎯 Quick Start
 

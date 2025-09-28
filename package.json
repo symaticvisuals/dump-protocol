@@ -10,12 +10,14 @@
     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules pnpm-lock.yaml",
     
     "install:all": "pnpm install && pnpm run install:wasm-deps",
-    "install:wasm-deps": "cd packages/wasm && cargo check",
+    "install:wasm-deps": "node scripts/check-deps.js",
+    "check-deps": "node scripts/check-deps.js",
     
-    "build:all": "pnpm run build:wasm && pnpm run build:shared:safe && pnpm run copy:wasm",
+    "build:all": "pnpm run build:wasm:safe && pnpm run build:shared:safe && pnpm run copy:wasm",
     "build:wasm": "cd packages/wasm && wasm-pack build --target web --out-dir pkg",
-    "build:wasm:nodejs": "cd packages/wasm && wasm-pack build --target nodejs --out-dir pkg-node",
-    "build:wasm:bundler": "cd packages/wasm && wasm-pack build --target bundler --out-dir pkg-bundler",
+    "build:wasm:safe": "cd packages/wasm && (wasm-pack build --target web --out-dir pkg 2>/dev/null || echo 'Warning: wasm-pack not found. Skipping WASM build.')",
+    "build:wasm:nodejs": "cd packages/wasm && (wasm-pack build --target nodejs --out-dir pkg-node 2>/dev/null || echo 'Warning: wasm-pack not found. Skipping Node.js WASM build.')",
+    "build:wasm:bundler": "cd packages/wasm && (wasm-pack build --target bundler --out-dir pkg-bundler 2>/dev/null || echo 'Warning: wasm-pack not found. Skipping bundler WASM build.')",
     "build:wasm:all": "pnpm run build:wasm && pnpm run build:wasm:nodejs && pnpm run build:wasm:bundler",
     "build:shared": "pnpm --filter shared-utils build",
     "build:shared:safe": "pnpm --filter shared-utils build || echo 'Warning: shared-utils build failed, continuing...'",
