@@ -8,9 +8,8 @@ interface AlgorithmSelectionResult {
   algorithmName: string;
   randomValue: number;
   timestamp: Date;
-  source: 'pyth' | 'fallback';
+  source: "pyth" | "fallback";
 }
-
 interface PythPriceData {
   price: string;
   conf: string;
@@ -36,7 +35,10 @@ export class AlgorithmSelector {
         return pythResult;
       }
     } catch (error) {
-      console.warn('Pyth Network unavailable, falling back to Web Crypto API:', error);
+      console.warn(
+        "Pyth Network unavailable, falling back to Web Crypto API:",
+        error
+      );
     }
 
     // Fallback to Web Crypto API
@@ -64,7 +66,6 @@ export class AlgorithmSelector {
       });
       
       clearTimeout(timeoutId);
-      
       if (!response.ok) {
         const errorText = await response.text().catch(() => 'Unknown error');
         throw new Error(`Pyth API failed: ${response.status} - ${errorText}`);
@@ -76,11 +77,10 @@ export class AlgorithmSelector {
       if (!data.price || !data.publishTime) {
         throw new Error('Invalid Pyth response: missing price or publishTime');
       }
-      
       // Use price and publish time as entropy sources
       const priceEntropy = parseInt(data.price.slice(-6), 10) || 0; // Last 6 digits of price
       const timeEntropy = data.publishTime % 1000000; // Last 6 digits of timestamp
-      
+
       // Combine entropy sources for randomness verification
       const combinedEntropy = priceEntropy + timeEntropy;
       
@@ -94,7 +94,7 @@ export class AlgorithmSelector {
         algorithmName: this.ALGORITHMS[algorithmIndex],
         randomValue: combinedEntropy,
         timestamp: new Date(data.publishTime * 1000),
-        source: 'pyth'
+        source: "pyth",
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
@@ -110,7 +110,7 @@ export class AlgorithmSelector {
   private static async getFallbackRandomness(): Promise<AlgorithmSelectionResult> {
     const array = new Uint32Array(1);
     crypto.getRandomValues(array);
-    
+
     const randomValue = array[0];
     // Use actual randomness now that we have multiple algorithms implemented
     const algorithmIndex = randomValue % this.ALGORITHMS.length;
@@ -122,7 +122,7 @@ export class AlgorithmSelector {
       algorithmName: this.ALGORITHMS[algorithmIndex],
       randomValue,
       timestamp: new Date(),
-      source: 'fallback'
+      source: "fallback",
     };
   }
 
@@ -151,7 +151,7 @@ export class AlgorithmSelector {
       result.algorithmIndex >= 0 &&
       result.algorithmIndex < this.ALGORITHMS.length &&
       this.ALGORITHMS.includes(result.algorithmName) &&
-      (result.source === 'pyth' || result.source === 'fallback')
+      (result.source === "pyth" || result.source === "fallback")
     );
   }
 }
