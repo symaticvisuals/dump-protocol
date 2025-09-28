@@ -82,27 +82,8 @@ const nextConfig: NextConfig = {
         'pino-pretty': false,
       };
 
-      // Force UMD build of @ffmpeg/ffmpeg on the client to avoid
-      // dynamic Worker URL and ESM worker imports that confuse bundlers.
-      config.resolve.alias = {
-        ...config.resolve.alias,
-        "@ffmpeg/ffmpeg": require.resolve(
-          "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
-        ),
-        // Defensive aliases in case anything reaches into ESM subpaths
-        "@ffmpeg/ffmpeg/dist/esm": require.resolve(
-          "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
-        ),
-        "@ffmpeg/ffmpeg/dist/esm/classes.js": require.resolve(
-          "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
-        ),
-        "@ffmpeg/ffmpeg/dist/esm/ffmpeg.js": require.resolve(
-          "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
-        ),
-        "@ffmpeg/ffmpeg/dist/esm/worker.js": require.resolve(
-          "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
-        ),
-      };
+      // No aliasing to deep @ffmpeg subpaths here to avoid
+      // ERR_PACKAGE_PATH_NOT_EXPORTED in environments that enforce exports.
 
       // Ignore FFmpeg dynamic import warnings
       config.ignoreWarnings = [
