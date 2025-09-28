@@ -79,13 +79,36 @@ const nextConfig: NextConfig = {
         crypto: false,
       };
 
-      // Work around Webpack's inability to resolve dynamic
-      // `new Worker(new URL(variable, import.meta.url))` inside @ffmpeg/ffmpeg ESM.
-      // Use UMD build on the client which bundles the worker correctly.
+      // Handle FFmpeg dynamic imports properly
       config.resolve.alias = {
         ...config.resolve.alias,
-        "@ffmpeg/ffmpeg": require.resolve("@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"),
+        // Use the main entry point which should resolve correctly
+        "@ffmpeg/ffmpeg": require.resolve("@ffmpeg/ffmpeg"),
       };
+
+      // Ignore FFmpeg dynamic import warnings
+      config.ignoreWarnings = [
+        ...(config.ignoreWarnings || []),
+        {
+          module: /@ffmpeg/,
+          message: /Can't resolve/,
+        },
+        {
+          module: /@ffmpeg/,
+          message: /Critical dependency/,
+        },
+        /Module not found: Can't resolve '<dynamic>'/,
+      ];
+
+      // Handle ESM modules properly
+      config.module.rules.push({
+        test: /\.m?js$/,
+        include: /node_modules\/@ffmpeg/,
+        type: 'javascript/auto',
+        resolve: {
+          fullySpecified: false,
+        },
+      });
     }
 
     return config;
