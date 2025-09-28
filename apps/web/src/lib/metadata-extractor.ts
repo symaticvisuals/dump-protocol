@@ -1934,7 +1934,11 @@ export class MetadataExtractor {
     if (this._ffmpeg) return this._ffmpeg;
 
     try {
-      const mod = await import("@ffmpeg/ffmpeg");
+      // Use UMD build to avoid ESM worker dynamic import issues in bundlers
+      const mod = await import(
+        /* webpackChunkName: "ffmpeg-umd" */
+        "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
+      );
 
       // Try new API first (v0.12+)
       if (mod.FFmpeg) {
@@ -1985,7 +1989,8 @@ export class MetadataExtractor {
     let fetchFileFn: FetchFileFn;
     try {
       const legacy = (await import(
-        "@ffmpeg/ffmpeg"
+        /* webpackChunkName: "ffmpeg-umd" */
+        "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
       )) as unknown as FFmpegModule;
       fetchFileFn = legacy.fetchFile || this.createFallbackFetchFile();
     } catch {
