@@ -3,7 +3,7 @@
 //        await wasm.default(); // initialize if required by glue
 //        // exported bindings available on the imported module
 
-import { AlgorithmSelector } from './algoSelector';
+import { AlgorithmSelector } from "./algoSelector";
 
 type MaybeProcessBytes = (
   data: Uint8Array,
@@ -63,33 +63,35 @@ export interface ProcessResult {
 let wasmModule: WasmGlueModule | null = null;
 let initialized = false;
 
-let dynamicEncryption: DynamicEncryption | null = null;
+// We avoid holding a single global DynamicEncryption instance because
+// concurrent calls can cause re-entrant borrows in wasm-bindgen, leading to
+// "recursive use of an object" aliasing errors. We'll instantiate per-call.
 
 export const wasmLoader = {
   async initialize(): Promise<void> {
     if (initialized) return;
-    
+
     try {
       const mod = await loadWasm();
-      
+
       // Initialize WASM module
-      if (typeof mod.init === 'function') {
-        await mod.init();
-      } else if (typeof mod.default === 'function') {
+      // Important: call the default loader first to instantiate the module,
+      // then invoke optional exported `init` (which expects `wasm` to exist).
+      if (typeof mod.default === "function") {
         await mod.default();
       }
-      
-      // Create DynamicEncryption instance
-      if (mod.DynamicEncryption) {
-        dynamicEncryption = new mod.DynamicEncryption();
-        console.log('✅ DynamicEncryption instance created');
+      if (typeof mod.init === "function") {
+        await mod.init();
       }
-      
+
+      // Defer creating DynamicEncryption until processing time to avoid
+      // long-lived borrows across concurrent operations.
+
       wasmModule = mod;
       initialized = true;
-      console.log('✅ WASM module fully initialized');
+      console.log("✅ WASM module fully initialized");
     } catch (error) {
-      console.error('❌ WASM initialization failed:', error);
+      console.error("❌ WASM initialization failed:", error);
       throw error;
     }
   },
@@ -99,17 +101,21 @@ export const wasmLoader = {
     options: ProcessOptions
   ): Promise<ProcessResult> {
     try {
-      if (!initialized || !dynamicEncryption) {
-        console.log('🔄 Initializing WASM...');
+      if (!initialized) {
+        console.log("🔄 Initializing WASM...");
         await this.initialize();
       }
 
-      if (!dynamicEncryption) {
-        throw new Error('DynamicEncryption not available');
-      }
+      // Create a fresh encryption engine per operation to avoid
+      // wasm-bindgen re-entrancy/aliasing errors under concurrency.
+      const EngineCtor = wasmModule?.DynamicEncryption;
+      if (!EngineCtor) throw new Error("DynamicEncryption not available");
+      const engine = new EngineCtor();
 
       // Get algorithm name from index using AlgorithmSelector
-      const algorithmName = AlgorithmSelector.getAlgorithmByIndex(options.algorithmIndex);
+      const algorithmName = AlgorithmSelector.getAlgorithmByIndex(
+        options.algorithmIndex
+      );
       if (!algorithmName) {
         throw new Error(`Invalid algorithm index: ${options.algorithmIndex}`);
       }
@@ -117,25 +123,35 @@ export const wasmLoader = {
       console.log(`🔐 Encrypting ${filename} with ${algorithmName}`);
 
       // Set algorithm
-      dynamicEncryption.set_algorithm(algorithmName);
+      engine.set_algorithm(algorithmName);
 
       // Set configuration based on security level
       const config = {
-        security_level: options.securityLevel === 'low' ? 0 : options.securityLevel === 'medium' ? 1 : 2,
-        filename: filename
+        security_level:
+          options.securityLevel === "low"
+            ? 0
+            : options.securityLevel === "medium"
+            ? 1
+            : 2,
+        filename: filename,
       };
-      dynamicEncryption.set_config(JSON.stringify(config));
+      engine.set_config(JSON.stringify(config));
 
       // Encrypt the data
-      const encryptedData = dynamicEncryption.encrypt(data);
-      
-      console.log(`✅ Encryption successful: ${data.length} → ${encryptedData.length} bytes`);
-      
-      return { 
-        success: true, 
-        processedData: new Uint8Array(encryptedData)
-      };
+      const encryptedData = engine.encrypt(data);
+      // Explicitly free the engine to release internal borrows
+      try {
+        (engine as any).free?.();
+      } catch {}
 
+      console.log(
+        `✅ Encryption successful: ${data.length} → ${encryptedData.length} bytes`
+      );
+
+      return {
+        success: true,
+        processedData: new Uint8Array(encryptedData),
+      };
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       console.error(`❌ WASM encryption failed for ${filename}:`, msg);

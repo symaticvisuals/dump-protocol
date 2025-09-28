@@ -78,6 +78,14 @@ const nextConfig: NextConfig = {
         path: false,
         crypto: false,
       };
+
+      // Work around Webpack's inability to resolve dynamic
+      // `new Worker(new URL(variable, import.meta.url))` inside @ffmpeg/ffmpeg ESM.
+      // Use UMD build on the client which bundles the worker correctly.
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        "@ffmpeg/ffmpeg": require.resolve("@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"),
+      };
     }
 
     return config;
