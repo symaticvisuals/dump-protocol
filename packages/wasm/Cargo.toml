@@ -29,6 +29,8 @@ unicode-normalization = "0.1"
 thiserror = "1.0"
 ctr = "0.9"
 unicode-segmentation = "1.10"
+# Additional dependencies for sharding algorithm
+digest = "0.10"
 
 [dependencies.web-sys]
 version = "0.3"

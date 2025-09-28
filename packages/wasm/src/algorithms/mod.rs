@@ -16,6 +16,9 @@ pub mod text_dump_a;
 /// Character frequency flattening algorithm for text destruction
 pub mod text_dump_b;
 
+/// Secure file sharding and random recombination algorithm
+pub mod sharding;
+
 // Future algorithm modules will be added here:
 // pub mod secure_shred;
 // pub mod crypto_wipe;
@@ -103,6 +106,7 @@ impl AlgorithmRegistry {
             "metadata_dump",
             "text_dump_a",
             "text_dump_b",
+            "sharding",
             // Future algorithms will be listed here
         ]
     }
@@ -154,6 +158,24 @@ impl AlgorithmRegistry {
                     "Chi-squared uniformity testing".to_string(),
                     "Kullback-Leibler divergence measurement".to_string(),
                     "Streaming support for large files".to_string(),
+                ],
+            }),
+            "sharding" => Some(AlgorithmInfo {
+                name: "sharding".to_string(),
+                version: "1.0.0".to_string(),
+                description: "Secure file sharding system that splits files into 10 encrypted shards and recombines them in cryptographically random order".to_string(),
+                supported_file_types: vec!["*".to_string()], // Supports all file types
+                security_levels: vec!["Standard".to_string(), "High".to_string(), "Maximum".to_string()],
+                features: vec![
+                    "Fixed 10-shard output".to_string(),
+                    "AES-256-CTR per-shard encryption".to_string(),
+                    "HMAC-SHA256 authentication".to_string(),
+                    "Cryptographically secure random recombination".to_string(),
+                    "Collision-resistant order generation".to_string(),
+                    "Streaming support for large files".to_string(),
+                    "Memory-bounded processing".to_string(),
+                    "Integrity verification".to_string(),
+                    "Order uniqueness guarantee".to_string(),
                 ],
             }),
             _ => None,

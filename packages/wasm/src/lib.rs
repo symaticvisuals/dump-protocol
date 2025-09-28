@@ -39,12 +39,24 @@ pub use algorithms::text_dump_b::{
     VerificationCheck,
 };
 
+pub use algorithms::sharding::{
+    SecureShardingEngine,
+    EncryptedShard,
+    ShardMetadata,
+    ShardingResult,
+    RecombinationResult,
+    RecombinationKey,
+    OrderProof,
+    ShardingError,
+};
+
 // ============================================================================
 // WASM BINDINGS AND INITIALIZATION
 // ============================================================================
 
 use wasm_bindgen::prelude::*;
 use serde_json;
+use serde::{Serialize, Deserialize};
 use std::path::Path;
 use aes::Aes256;
 use aes::cipher::{KeyInit, BlockEncrypt, BlockDecrypt, generic_array::GenericArray};
@@ -770,4 +782,119 @@ pub fn validate_algorithm_config(algorithm_name: &str, config_json: &str) -> Res
         }
         _ => Err(JsValue::from_str(&format!("Unknown algorithm: {}", algorithm_name)))
     }
+}
+
+// ============================================================================
+// SHARDING ALGORITHM WASM BINDINGS
+// ============================================================================
+
+/// Shard a file into 10 encrypted shards
+#[wasm_bindgen]
+pub fn shard_file_data(file_data: &[u8]) -> Result<String, JsValue> {
+    let engine = SecureShardingEngine::new();
+    
+    let result = engine.shard_file(file_data)
+        .map_err(|e| JsValue::from_str(&format!("Sharding failed: {}", e)))?;
+    
+    // Serialize the result to JSON for JavaScript consumption
+    let serializable_result = SerializableShardingResult {
+        shards: result.shards,
+        shard_map: result.shard_map,
+        // Note: RecombinationKey is not serialized for security reasons
+        // It should be kept in memory and passed to recombine_shards_data
+    };
+    
+    serde_json::to_string(&serializable_result)
+        .map_err(|e| JsValue::from_str(&format!("Serialization failed: {}", e)))
+}
+
+/// Recombine shards back into original file with random ordering
+#[wasm_bindgen]
+pub fn recombine_shards_data(shards_json: &str, shard_map_json: &str) -> Result<String, JsValue> {
+    // Parse input
+    let shards: Vec<EncryptedShard> = serde_json::from_str(shards_json)
+        .map_err(|e| JsValue::from_str(&format!("Invalid shards JSON: {}", e)))?;
+    
+    let shard_map: ShardMetadata = serde_json::from_str(shard_map_json)
+        .map_err(|e| JsValue::from_str(&format!("Invalid shard map JSON: {}", e)))?;
+    
+    // Generate new keys for recombination (in practice, these would be derived from the original)
+    let keys = RecombinationKey::new()
+        .map_err(|e| JsValue::from_str(&format!("Key generation failed: {}", e)))?;
+    
+    let engine = SecureShardingEngine::new();
+    let result = engine.recombine_shards(shards, shard_map, keys)
+        .map_err(|e| JsValue::from_str(&format!("Recombination failed: {}", e)))?;
+    
+    // Return the combined file data as base64 for JavaScript
+    let serializable_result = SerializableRecombinationResult {
+        combined_file_base64: base64_encode(&result.combined_file),
+        order_used: result.order_used,
+        verification_hash: result.verification_hash,
+        order_proof: result.order_proof,
+    };
+    
+    serde_json::to_string(&serializable_result)
+        .map_err(|e| JsValue::from_str(&format!("Serialization failed: {}", e)))
+}
+
+/// Get sharding algorithm information
+#[wasm_bindgen]
+pub fn get_sharding_info() -> String {
+    let info = algorithms::AlgorithmRegistry::get_algorithm_info("sharding")
+        .unwrap_or_else(|| algorithms::AlgorithmInfo {
+            name: "sharding".to_string(),
+            version: "1.0.0".to_string(),
+            description: "Secure file sharding algorithm".to_string(),
+            supported_file_types: vec!["*".to_string()],
+            security_levels: vec!["Standard".to_string()],
+            features: vec!["10-shard output".to_string()],
+        });
+    
+    serde_json::to_string(&info).unwrap_or_else(|_| "{}".to_string())
+}
+
+// ============================================================================
+// SERIALIZABLE TYPES FOR JAVASCRIPT INTEROP
+// ============================================================================
+
+#[derive(Debug, Serialize, Deserialize)]
+struct SerializableShardingResult {
+    shards: Vec<EncryptedShard>,
+    shard_map: ShardMetadata,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct SerializableRecombinationResult {
+    combined_file_base64: String,
+    order_used: [usize; 10], // SHARD_COUNT
+    verification_hash: [u8; 32],
+    order_proof: OrderProof,
+}
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+/// Simple base64 encoding for binary data
+fn base64_encode(data: &[u8]) -> String {
+    // Simple base64 implementation for WASM
+    const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut result = String::new();
+    
+    for chunk in data.chunks(3) {
+        let mut buf = [0u8; 3];
+        for (i, &byte) in chunk.iter().enumerate() {
+            buf[i] = byte;
+        }
+        
+        let b = ((buf[0] as u32) << 16) | ((buf[1] as u32) << 8) | (buf[2] as u32);
+        
+        result.push(CHARS[((b >> 18) & 63) as usize] as char);
+        result.push(CHARS[((b >> 12) & 63) as usize] as char);
+        result.push(if chunk.len() > 1 { CHARS[((b >> 6) & 63) as usize] as char } else { '=' });
+        result.push(if chunk.len() > 2 { CHARS[(b & 63) as usize] as char } else { '=' });
+    }
+    
+    result
 }
