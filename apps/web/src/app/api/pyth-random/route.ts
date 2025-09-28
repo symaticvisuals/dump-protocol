@@ -5,9 +5,9 @@
 
 import { NextResponse } from "next/server";
 
-// Pyth Network BTC/USD price feed ID (mainnet)
+// Pyth Network BTC/USD price feed ID (current as of 2024)
 const BTC_USD_PRICE_FEED_ID =
-  "0xe62df6c8b4c85fe1e1c5c99f55a1b8ab42c1dd3d74ac9c1c7d8dd6267a4b6c45";
+  "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43";
 
 // Pyth Network HTTP API endpoint (using different endpoint that's more reliable)
 const PYTH_API_BASE_URL = "https://hermes.pyth.network";

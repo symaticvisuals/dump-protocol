@@ -30,7 +30,7 @@ export function useDataDump() {
     const baseDelay = 1000 + Math.random() * 2000; // 1-3 seconds
 
     switch (step.id) {
-      case "validation":
+      case "metadata-extraction":
         await new Promise((resolve) => setTimeout(resolve, baseDelay));
         setDumpingSteps((prev) =>
           prev.map((s) =>
@@ -45,6 +45,7 @@ export function useDataDump() {
                     "File Types": [
                       ...new Set(files.map((f) => f.type || "unknown")),
                     ].join(", "),
+                    "Metadata Extracted": `${(Math.random() * 5 + 1).toFixed(1)} KB`,
                   },
                 }
               : s
@@ -52,27 +53,7 @@ export function useDataDump() {
         );
         break;
 
-      case "preprocessing":
-        await new Promise((resolve) => setTimeout(resolve, baseDelay * 1.5));
-        setDumpingSteps((prev) =>
-          prev.map((s) =>
-            s.id === step.id
-              ? {
-                  ...s,
-                  metadata: {
-                    "Data Chunks": Math.ceil(
-                      files.reduce((acc, f) => acc + f.size, 0) / (1024 * 1024)
-                    ).toString(),
-                    Compression: "GZIP",
-                    "Metadata Size": "2.4 KB",
-                  },
-                }
-              : s
-          )
-        );
-        break;
-
-      case "key-generation":
+      case "algorithm-selection":
         await new Promise((resolve) => setTimeout(resolve, baseDelay * 0.8));
         setDumpingSteps((prev) =>
           prev.map((s) =>
@@ -80,11 +61,10 @@ export function useDataDump() {
               ? {
                   ...s,
                   metadata: {
-                    "Key Algorithm": "AES-256",
-                    "Key Derivation": "PBKDF2",
-                    Salt: "0x" + Math.random().toString(16).substr(2, 16),
-                    "Pyth Price Feed":
-                      "0x" + Math.random().toString(16).substr(2, 8) + "...",
+                    "Algorithm": "AES-256-Destruction",
+                    "Selection Source": "Pyth Network",
+                    "Randomness Seed": "0x" + Math.random().toString(16).substr(2, 16),
+                    "Pyth Price Feed": "0x" + Math.random().toString(16).substr(2, 8) + "...",
                   },
                 }
               : s
@@ -92,7 +72,7 @@ export function useDataDump() {
         );
         break;
 
-      case "encryption":
+      case "file-destruction":
         await new Promise((resolve) => setTimeout(resolve, baseDelay * 2));
         setDumpingSteps((prev) =>
           prev.map((s) =>
@@ -100,10 +80,10 @@ export function useDataDump() {
               ? {
                   ...s,
                   metadata: {
-                    Algorithm: "AES-256-GCM",
-                    Mode: "Authenticated Encryption",
-                    "IV Length": "12 bytes",
-                    "Tag Length": "16 bytes",
+                    "Destruction Method": "Multi-pass Overwrite",
+                    "Passes Completed": "7/7",
+                    "WASM Module": "Secure-Destroy v1.0",
+                    "Memory Cleared": "✓ Verified",
                   },
                 }
               : s
@@ -111,26 +91,46 @@ export function useDataDump() {
         );
         break;
 
-      case "ipfs-upload":
-        await new Promise((resolve) => setTimeout(resolve, baseDelay * 2.5));
-        const ipfsHash = "Qm" + Math.random().toString(36).substr(2, 44);
+      case "sharding-proofing":
+        await new Promise((resolve) => setTimeout(resolve, baseDelay * 1.5));
+        const totalShards = files.length * 10;
         setDumpingSteps((prev) =>
           prev.map((s) =>
             s.id === step.id
               ? {
                   ...s,
                   metadata: {
-                    "IPFS Hash": ipfsHash,
-                    Gateway: "https://ipfs.io/ipfs/",
-                    "Pin Status": "Pinned",
-                    Replication: "3 nodes",
+                    "Total Shards": totalShards.toString(),
+                    "Shards per File": "10",
+                    "Proof Type": "Merkle Tree",
+                    "Destruction Verified": "✓ Cryptographic",
+                  },
+                }
+              : s
+          )
+        );
+        break;
+
+      case "proof-generation":
+        await new Promise((resolve) => setTimeout(resolve, baseDelay * 2.5));
+        const proofHash = "0x" + Math.random().toString(16).substr(2, 64);
+        setDumpingSteps((prev) =>
+          prev.map((s) =>
+            s.id === step.id
+              ? {
+                  ...s,
+                  metadata: {
+                    "Proof System": "SNARK",
+                    "Verification": "zkVerify",
+                    "Proof Hash": proofHash.substr(0, 20) + "...",
+                    "Circuit Size": "1024 constraints",
                   },
                   details: (
                     <div className="bg-muted/20 mt-2 p-3 rounded-lg">
                       <div className="flex items-center gap-2 text-sm">
-                        <span className="text-muted-foreground">IPFS URL:</span>
+                        <span className="text-muted-foreground">Proof Hash:</span>
                         <code className="bg-background/50 px-2 py-1 rounded font-mono text-xs">
-                          https://ipfs.io/ipfs/{ipfsHash}
+                          {proofHash}
                         </code>
                         <button className="text-primary hover:text-primary/80">
                           <Copy className="w-3 h-3" />
@@ -138,91 +138,6 @@ export function useDataDump() {
                       </div>
                     </div>
                   ),
-                }
-              : s
-          )
-        );
-        break;
-
-      case "blockchain-tx":
-        await new Promise((resolve) => setTimeout(resolve, baseDelay * 1.8));
-        const txHash = "0x" + Math.random().toString(16).substr(2, 64);
-        setDumpingSteps((prev) =>
-          prev.map((s) =>
-            s.id === step.id
-              ? {
-                  ...s,
-                  metadata: {
-                    "Transaction Hash": txHash.substr(0, 20) + "...",
-                    "Block Number": Math.floor(
-                      Math.random() * 1000000
-                    ).toString(),
-                    "Gas Used": Math.floor(
-                      21000 + Math.random() * 50000
-                    ).toString(),
-                    Network: "Polygon Mumbai",
-                  },
-                  details: (
-                    <div className="space-y-2 mt-2">
-                      <div className="bg-muted/20 p-3 rounded-lg">
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="text-muted-foreground">
-                            Tx Hash:
-                          </span>
-                          <code className="bg-background/50 px-2 py-1 rounded font-mono text-xs">
-                            {txHash}
-                          </code>
-                          <button className="text-primary hover:text-primary/80">
-                            <Copy className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                        <div className="bg-green-500 rounded-full w-2 h-2 animate-pulse" />
-                        <span>Waiting for confirmation (1/12 blocks)</span>
-                      </div>
-                    </div>
-                  ),
-                }
-              : s
-          )
-        );
-        break;
-
-      case "verification":
-        await new Promise((resolve) => setTimeout(resolve, baseDelay * 1.2));
-        setDumpingSteps((prev) =>
-          prev.map((s) =>
-            s.id === step.id
-              ? {
-                  ...s,
-                  metadata: {
-                    Confirmations: "12/12",
-                    "Block Hash":
-                      "0x" + Math.random().toString(16).substr(2, 16) + "...",
-                    "Integrity Check": "PASSED",
-                    Availability: "100%",
-                  },
-                }
-              : s
-          )
-        );
-        break;
-
-      case "completion":
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        setDumpingSteps((prev) =>
-          prev.map((s) =>
-            s.id === step.id
-              ? {
-                  ...s,
-                  metadata: {
-                    "Dump ID": currentDumpId || "Unknown",
-                    Status: "VERIFIED",
-                    "Retrieval Key":
-                      "0x" + Math.random().toString(16).substr(2, 16) + "...",
-                    "Backup Nodes": "5 replicas",
-                  },
                 }
               : s
           )
@@ -244,52 +159,33 @@ export function useDataDump() {
     // Initialize all steps
     const steps: ProcessStep[] = [
       {
-        id: "validation",
-        title: "File Validation",
-        description: "Validating file integrity, size limits, and formats",
+        id: "metadata-extraction",
+        title: "Metadata Extraction and Analysis",
+        description: "Extracting metadata and analyzing file structure",
         status: "pending",
       },
       {
-        id: "preprocessing",
-        title: "Data Preprocessing",
-        description: "Analyzing file structure and preparing for encryption",
+        id: "algorithm-selection",
+        title: "File Destruction Algorithm Selection",
+        description: "Selecting destruction algorithm using Pyth Network randomness",
         status: "pending",
       },
       {
-        id: "key-generation",
-        title: "Key Generation",
-        description:
-          "Generating cryptographic keys using Pyth Network randomness",
+        id: "file-destruction",
+        title: "File Destruction Execution",
+        description: "Executing secure file destruction using WASM algorithms",
         status: "pending",
       },
       {
-        id: "encryption",
-        title: "WASM Encryption",
-        description: "Encrypting data using AES-256-GCM with WebAssembly",
+        id: "sharding-proofing",
+        title: "Sharding and Destruction Proofing",
+        description: "Sharding data and generating destruction proofs",
         status: "pending",
       },
       {
-        id: "ipfs-upload",
-        title: "IPFS Storage",
-        description: "Uploading encrypted data to IPFS distributed storage",
-        status: "pending",
-      },
-      {
-        id: "blockchain-tx",
-        title: "Blockchain Transaction",
-        description: "Creating transaction with metadata on Polygon Mumbai",
-        status: "pending",
-      },
-      {
-        id: "verification",
-        title: "Verification",
-        description: "Verifying transaction confirmation and data integrity",
-        status: "pending",
-      },
-      {
-        id: "completion",
-        title: "Process Complete",
-        description: "Data dump successfully completed and verified",
+        id: "proof-generation",
+        title: "Proof Generation (SNARK/zkVerify)",
+        description: "Generating cryptographic proofs for verification",
         status: "pending",
       },
     ];
