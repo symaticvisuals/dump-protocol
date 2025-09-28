@@ -76,7 +76,22 @@ export const wasmLoader = {
       // Important: call the default loader first to instantiate the module,
       // then invoke optional exported `init` (which expects `wasm` to exist).
       if (typeof mod.default === "function") {
-        await mod.default();
+        // Bust client cache for wasm_bg.wasm by appending a build-scoped query.
+        const buildId =
+          (typeof window !== 'undefined' && (window as any).__NEXT_DATA__?.buildId) ||
+          process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ||
+          process.env.NEXT_PUBLIC_WASM_VERSION ||
+          '';
+        const wasmUrl = buildId
+          ? `/wasm/wasm_bg.wasm?v=${encodeURIComponent(String(buildId))}`
+          : `/wasm/wasm_bg.wasm`;
+        try {
+          // wasm-pack's init accepts a string/Request/URL to override path
+          await (mod.default as unknown as (p?: any) => Promise<void>)(wasmUrl);
+        } catch {
+          // Fallback to default path if paramized init isn't supported
+          await (mod.default as unknown as () => Promise<void>)();
+        }
       }
       if (typeof mod.init === "function") {
         await mod.init();
