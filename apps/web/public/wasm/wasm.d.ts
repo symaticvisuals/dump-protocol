@@ -26,6 +26,18 @@ export function get_recommended_algorithm(file_path: string): string | undefined
  */
 export function validate_algorithm_config(algorithm_name: string, config_json: string): boolean;
 /**
+ * Shard a file into 10 encrypted shards
+ */
+export function shard_file_data(file_data: Uint8Array): string;
+/**
+ * Recombine shards back into original file with random ordering
+ */
+export function recombine_shards_data(shards_json: string, shard_map_json: string): string;
+/**
+ * Get sharding algorithm information
+ */
+export function get_sharding_info(): string;
+/**
  * Dynamic encryption engine that can use different algorithms
  */
 export class DynamicEncryption {
@@ -163,6 +175,9 @@ export interface InitOutput {
   readonly is_file_supported: (a: number, b: number) => number;
   readonly get_recommended_algorithm: (a: number, b: number, c: number) => void;
   readonly validate_algorithm_config: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly shard_file_data: (a: number, b: number, c: number) => void;
+  readonly recombine_shards_data: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly get_sharding_info: (a: number) => void;
   readonly get_available_algorithms: (a: number) => void;
   readonly __wbindgen_export_0: (a: number) => void;
   readonly __wbindgen_export_1: (a: number, b: number, c: number) => void;

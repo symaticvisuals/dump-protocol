@@ -11,7 +11,7 @@ import type {
   FileMetadata,
 } from "@/lib/metadata-extractor";
 import { MetadataExtractor } from "@/lib/metadata-extractor";
-import { wasmLoader } from "@/lib/wasm-loader";
+import { wasmLoader, ShardingResult } from "@/lib/wasm-loader";
 import { useStats } from "@/hooks/use-stats";
 import {
   AlertTriangle,
@@ -71,6 +71,9 @@ export function Upload({
   >(null);
   const [wasmInitialized, setWasmInitialized] = useState(false);
   const [processedFiles, setProcessedFiles] = useState<Map<number, Blob>>(
+    new Map()
+  );
+  const [shardedFiles, setShardedFiles] = useState<Map<number, ShardingResult>>(
     new Map()
   );
   const metadataExtractor = MetadataExtractor.getInstance();
@@ -270,49 +273,98 @@ export function Upload({
     }
   };
 
-  // Download processed file function
+  // Download processed file function - now downloads shards if available
   const downloadProcessedFile = async (fileIndex: number) => {
     const file = filesWithMetadata[fileIndex];
+    const shardingResult = shardedFiles.get(fileIndex);
     const processedBlob = processedFiles.get(fileIndex);
 
-    if (!file || !processedBlob) {
-      alert("File not processed yet. Please analyze the file first.");
+    if (!file) {
+      alert("File not found.");
       return;
     }
 
-    try {
-      console.log("📥 Downloading processed file...");
+    // Prefer sharded version if available, fallback to processed blob
+    if (shardingResult && shardingResult.shards) {
+      try {
+        console.log("📥 Downloading sharded file...");
 
-      // Create metadata for the processed file
-      const metadata = {
-        originalFile: {
-          name: file.name,
-          size: file.size,
-          type: file.type,
-        },
-        processing: {
+        // Download each shard
+        for (let shardIndex = 0; shardIndex < shardingResult.shards.length; shardIndex++) {
+          const shard = shardingResult.shards[shardIndex];
+          
+          // Convert shard data array to Uint8Array
+          const shardData = new Uint8Array(shard.data);
+          const shardBlob = new Blob([shardData], { type: 'application/octet-stream' });
+          
+          // Generate shard filename
+          const shardFilename = `${file.name.replace(/\.[^/.]+$/, "")}_shard_${shardIndex + 1}_${selectedAlgorithm || "unknown"}.bin`;
+          
+          // Download the shard
+          DownloadUtils.downloadFile({
+            blob: shardBlob,
+            filename: shardFilename,
+            mimeType: 'application/octet-stream'
+          });
+          
+          // Small delay between downloads
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
+
+        // Download shard metadata as JSON
+        const metadataFilename = `${file.name.replace(/\.[^/.]+$/, "")}_shard_metadata.json`;
+        const metadataBlob = new Blob([JSON.stringify(shardingResult.shard_map, null, 2)], { 
+          type: 'application/json' 
+        });
+        
+        DownloadUtils.downloadFile({
+          blob: metadataBlob,
+          filename: metadataFilename,
+          mimeType: 'application/json'
+        });
+
+        console.log("✅ Sharded file download completed successfully");
+      } catch (error) {
+        console.error("Failed to download sharded file:", error);
+        alert("Failed to download sharded file. Please try again.");
+      }
+    } else if (processedBlob) {
+      try {
+        console.log("📥 Downloading processed file...");
+
+        // Create metadata for the processed file
+        const metadata = {
+          originalFile: {
+            name: file.name,
+            size: file.size,
+            type: file.type,
+          },
+          processing: {
+            algorithm: selectedAlgorithm || "unknown",
+            algorithmSource: algorithmSource || "unknown",
+            timestamp: new Date().toISOString(),
+          },
+        };
+
+        const metadataBlob = new Blob([JSON.stringify(metadata, null, 2)], {
+          type: "application/json",
+        });
+
+        await DownloadUtils.downloadProcessedFile({
+          originalFile: file,
+          encryptedBlob: processedBlob,
+          metadataBlob,
           algorithm: selectedAlgorithm || "unknown",
-          algorithmSource: algorithmSource || "unknown",
-          timestamp: new Date().toISOString(),
-        },
-      };
+          timestamp: new Date(),
+        });
 
-      const metadataBlob = new Blob([JSON.stringify(metadata, null, 2)], {
-        type: "application/json",
-      });
-
-      await DownloadUtils.downloadProcessedFile({
-        originalFile: file,
-        encryptedBlob: processedBlob,
-        metadataBlob,
-        algorithm: selectedAlgorithm || "unknown",
-        timestamp: new Date(),
-      });
-
-      console.log("✅ Download completed successfully");
-    } catch (error) {
-      console.error("Failed to download processed file:", error);
-      alert("Failed to download processed file. Please try again.");
+        console.log("✅ Download completed successfully");
+      } catch (error) {
+        console.error("Failed to download processed file:", error);
+        alert("Failed to download processed file. Please try again.");
+      }
+    } else {
+      alert("File not processed yet. Please analyze the file first.");
     }
   };
 
@@ -400,35 +452,91 @@ export function Upload({
       
       setProcessedFiles(encryptedFiles);
       
-      // Step 4: Download only encrypted files (no metadata.json)
-      console.log("📥 Step 4: Downloading encrypted files...");
-      let totalProcessedSize = 0;
+      // Step 4: Shard encrypted files into 10 pieces each
+      console.log("🔗 Step 4: Sharding encrypted files...");
+      const shardedResults = new Map<number, ShardingResult>();
       
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const encryptedBlob = encryptedFiles.get(i);
         
         if (encryptedBlob) {
+          console.log(`🔗 Sharding file ${i + 1}/${files.length}: ${file.name}`);
+          
+          // Convert blob to Uint8Array for sharding
+          const encryptedBuffer = await encryptedBlob.arrayBuffer();
+          const encryptedData = new Uint8Array(encryptedBuffer);
+          
+          // Shard the encrypted data
+          const shardingResult = await wasmLoader.shardFileData(encryptedData, file.name);
+          
+          if (shardingResult.success && shardingResult.shards) {
+            shardedResults.set(i, shardingResult);
+            console.log(`✅ Successfully sharded ${file.name} into 10 shards`);
+          } else {
+            console.error(`❌ Failed to shard ${file.name}:`, shardingResult.error);
+            throw new Error(`Sharding failed for ${file.name}: ${shardingResult.error}`);
+          }
+        }
+      }
+      
+      setShardedFiles(shardedResults);
+      
+      // Step 5: Download sharded files (10 shards per original file)
+      console.log("📥 Step 5: Downloading sharded files...");
+      let totalProcessedSize = 0;
+      let totalShardCount = 0;
+      
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const shardingResult = shardedResults.get(i);
+        
+        if (shardingResult && shardingResult.shards) {
           // Track the size of processed file
           totalProcessedSize += file.size;
           
-          // Generate encrypted filename
-          const encryptedFilename = DownloadUtils.generateEncryptedFilename(
-            file.name,
-            algorithmSelection.algorithmName
-          );
+          // Download each shard
+          for (let shardIndex = 0; shardIndex < shardingResult.shards.length; shardIndex++) {
+            const shard = shardingResult.shards[shardIndex];
+            
+            // Convert shard data array to Uint8Array
+            const shardData = new Uint8Array(shard.data);
+            const shardBlob = new Blob([shardData], { type: 'application/octet-stream' });
+            
+            // Generate shard filename
+            const shardFilename = `${file.name.replace(/\.[^/.]+$/, "")}_shard_${shardIndex + 1}_${algorithmSelection.algorithmName}.bin`;
+            
+            // Download the shard
+            DownloadUtils.downloadFile({
+              blob: shardBlob,
+              filename: shardFilename,
+              mimeType: 'application/octet-stream'
+            });
+            
+            totalShardCount++;
+            
+            // Small delay between downloads to avoid overwhelming the browser
+            await new Promise(resolve => setTimeout(resolve, 200));
+          }
           
-          // Download only the encrypted file
-          DownloadUtils.downloadFile({
-            blob: encryptedBlob,
-            filename: encryptedFilename,
-            mimeType: 'application/octet-stream'
+          // Download shard metadata as JSON
+          const metadataFilename = `${file.name.replace(/\.[^/.]+$/, "")}_shard_metadata.json`;
+          const metadataBlob = new Blob([JSON.stringify(shardingResult.shard_map, null, 2)], { 
+            type: 'application/json' 
           });
           
-          // Small delay between downloads
+          DownloadUtils.downloadFile({
+            blob: metadataBlob,
+            filename: metadataFilename,
+            mimeType: 'application/json'
+          });
+          
+          // Small delay between file sets
           await new Promise(resolve => setTimeout(resolve, 500));
         }
       }
+      
+      console.log(`🎉 Sharding completed: ${files.length} files → ${totalShardCount} total shards`);
       
       // Update stats: increment dumps, add total size, clear active encryptions, record success
       incrementTotalDumps(files.length);
@@ -656,6 +764,12 @@ export function Upload({
                                       Processed
                                     </span>
                                   )}
+                                  {shardedFiles.has(index) && (
+                                    <span className="flex items-center gap-1 ml-2 text-purple-600">
+                                      <Database className="w-3 h-3" />
+                                      Sharded (10)
+                                    </span>
+                                  )}
                                 </p>
                               </div>
                             </div>
@@ -686,15 +800,19 @@ export function Upload({
                                 )}
                               </Button>
 
-                              {processedFiles.has(index) && (
+                              {(processedFiles.has(index) || shardedFiles.has(index)) && (
                                 <Button
                                   variant="default"
                                   size="sm"
                                   onClick={() => downloadProcessedFile(index)}
-                                  className="bg-blue-600 hover:bg-blue-700 px-3 py-1 text-xs"
+                                  className={`px-3 py-1 text-xs ${
+                                    shardedFiles.has(index) 
+                                      ? "bg-purple-600 hover:bg-purple-700" 
+                                      : "bg-blue-600 hover:bg-blue-700"
+                                  }`}
                                 >
                                   <Download className="mr-1 w-3 h-3" />
-                                  Download
+                                  {shardedFiles.has(index) ? "Download Shards" : "Download"}
                                 </Button>
                               )}
                             </div>
