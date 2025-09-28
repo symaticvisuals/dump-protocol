@@ -3,21 +3,20 @@ import {
   useWeb3AuthDisconnect,
   useWeb3AuthUser,
 } from "@web3auth/modal/react";
-import React from "react";
 import { useRouter } from "next/navigation";
+import React from "react";
 // IMP START - Blockchain Calls
 import { useAccount } from "wagmi";
 // IMP END - Blockchain Calls
 import { Copy, ExternalLink, LogOut, User, Wallet } from "lucide-react";
 import { Button } from "./button";
-
 interface WalletProviderProps {
   collapsed?: boolean;
 }
 
 function WalletProvider({ collapsed = false }: WalletProviderProps) {
   const router = useRouter();
-  
+
   // IMP START - Login
   const {
     connect,
@@ -42,9 +41,9 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
   const handleDisconnect = async () => {
     try {
       await disconnect();
-      router.push('/'); // Redirect to landing page on logout
+      router.push("/"); // Redirect to landing page on logout
     } catch (error) {
-      console.error('Disconnect failed:', error);
+      console.error("Disconnect failed:", error);
     }
   };
 
