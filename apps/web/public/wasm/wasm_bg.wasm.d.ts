@@ -2,19 +2,13 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const init: () => void;
-export const __wbg_metadatadestructor_free: (a: number, b: number) => void;
 export const __wbg_textdestructor_free: (a: number, b: number) => void;
-export const metadatadestructor_new: () => number;
-export const metadatadestructor_with_config: (a: number, b: number, c: number) => void;
-export const metadatadestructor_set_security_level: (a: number, b: number) => void;
-export const metadatadestructor_set_force_mode: (a: number, b: number) => void;
-export const metadatadestructor_set_overwrite_passes: (a: number, b: number) => void;
-export const metadatadestructor_destroy_file: (a: number, b: number, c: number, d: number, e: number) => void;
-export const metadatadestructor_get_config: (a: number, b: number) => void;
 export const textdestructor_new: () => number;
 export const textdestructor_with_config: (a: number, b: number, c: number) => void;
 export const textdestructor_set_security_level: (a: number, b: number) => void;
 export const textdestructor_set_linguistic_depth: (a: number, b: number) => void;
+export const textdestructor_set_overwrite_passes: (a: number, b: number) => void;
+export const textdestructor_set_verify_hash: (a: number, b: number) => void;
 export const textdestructor_destroy_file: (a: number, b: number, c: number, d: number) => void;
 export const textdestructor_destroy_data: (a: number, b: number, c: number, d: number) => void;
 export const textdestructor_encrypt_data: (a: number, b: number, c: number, d: number) => void;
@@ -32,14 +26,12 @@ export const dynamicencryption_set_config: (a: number, b: number, c: number, d: 
 export const dynamicencryption_get_current_algorithm: (a: number, b: number) => void;
 export const dynamicencryption_encrypt: (a: number, b: number, c: number, d: number) => void;
 export const dynamicencryption_decrypt: (a: number, b: number, c: number, d: number) => void;
-export const get_available_algorithms: (a: number) => void;
 export const get_algorithm_info: (a: number, b: number, c: number) => void;
 export const greet: (a: number, b: number) => void;
 export const is_file_supported: (a: number, b: number) => number;
 export const get_recommended_algorithm: (a: number, b: number, c: number) => void;
 export const validate_algorithm_config: (a: number, b: number, c: number, d: number, e: number) => void;
-export const textdestructor_set_overwrite_passes: (a: number, b: number) => void;
-export const textdestructor_set_verify_hash: (a: number, b: number) => void;
+export const get_available_algorithms: (a: number) => void;
 export const __wbindgen_export_0: (a: number) => void;
 export const __wbindgen_export_1: (a: number, b: number, c: number) => void;
 export const __wbindgen_export_2: (a: number, b: number) => number;

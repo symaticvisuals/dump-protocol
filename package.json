@@ -4,16 +4,44 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter web dev",
-    "build": "pnpm --filter web build",
+    "build": "pnpm run build:all && pnpm --filter web build",
     "start": "pnpm --filter web start",
     "lint": "pnpm --filter web lint",
-    "build:wasm": "pnpm --filter wasm build",
+    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules pnpm-lock.yaml",
+    
+    "install:all": "pnpm install && pnpm run install:wasm-deps",
+    "install:wasm-deps": "cd packages/wasm && cargo check",
+    
+    "build:all": "pnpm run build:wasm && pnpm run build:shared:safe && pnpm run copy:wasm",
+    "build:wasm": "cd packages/wasm && wasm-pack build --target web --out-dir pkg",
+    "build:wasm:nodejs": "cd packages/wasm && wasm-pack build --target nodejs --out-dir pkg-node",
+    "build:wasm:bundler": "cd packages/wasm && wasm-pack build --target bundler --out-dir pkg-bundler",
+    "build:wasm:all": "pnpm run build:wasm && pnpm run build:wasm:nodejs && pnpm run build:wasm:bundler",
     "build:shared": "pnpm --filter shared-utils build",
-    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules pnpm-lock.yaml"
+    "build:shared:safe": "pnpm --filter shared-utils build || echo 'Warning: shared-utils build failed, continuing...'",
+    
+    "copy:wasm": "pnpm run copy:wasm:web",
+    "copy:wasm:web": "mkdir -p apps/web/public/wasm && cp packages/wasm/pkg/* apps/web/public/wasm/ 2>/dev/null || true",
+    
+    "test:wasm": "cd packages/wasm && wasm-pack test --headless --firefox",
+    "test:all": "pnpm run test:wasm && pnpm --filter web test",
+    
+    "clean:wasm": "cd packages/wasm && rm -rf pkg pkg-node pkg-bundler target",
+    "clean:build": "pnpm run clean:wasm && rm -rf apps/web/.next apps/web/public/wasm",
+    "clean:all": "pnpm run clean:build && pnpm run clean",
+    
+    "prebuild": "pnpm run build:all",
+    "postinstall": "pnpm run install:wasm-deps",
+    
+    "dev:wasm": "pnpm run build:wasm && pnpm run copy:wasm && pnpm --filter web dev",
+    "watch:wasm": "nodemon --watch packages/wasm/src --ext rs --exec 'pnpm run build:wasm && pnpm run copy:wasm'",
+    
+    "setup": "pnpm install:all && pnpm run build:all",
+    "reset": "pnpm run clean:all && pnpm run setup"
   },
   "packageManager": "pnpm@9.15.9+sha512.68046141893c66fad01c079231128e9afb89ef87e2691d69e4d40eee228988295fd4682181bae55b58418c3a253bde65a505ec7c5f9403ece5cc3cd37dcf2531",
   "engines": {
-    "node": "20.x"
+    "node": ">=20.0.0"
   },
   "workspaces": [
     "apps/*",
@@ -22,5 +50,8 @@
   ],
   "dependencies": {
     "typescript": "^5.9.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
   }
 }

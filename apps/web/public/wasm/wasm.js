@@ -166,7 +166,7 @@ function getArrayJsValueFromWasm0(ptr, len) {
 export function get_available_algorithms() {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.get_available_algorithms(retptr);
+        wasm.encryptionregistry_get_available_algorithms(retptr);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var v1 = getArrayJsValueFromWasm0(r0, r1).slice();
@@ -522,145 +522,6 @@ export class EncryptionRegistry {
 }
 if (Symbol.dispose) EncryptionRegistry.prototype[Symbol.dispose] = EncryptionRegistry.prototype.free;
 
-const MetadataDestructorFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_metadatadestructor_free(ptr >>> 0, 1));
-/**
- * WASM-friendly wrapper for JSON metadata destruction
- */
-export class MetadataDestructor {
-
-    static __wrap(ptr) {
-        ptr = ptr >>> 0;
-        const obj = Object.create(MetadataDestructor.prototype);
-        obj.__wbg_ptr = ptr;
-        MetadataDestructorFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        MetadataDestructorFinalization.unregister(this);
-        return ptr;
-    }
-
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_metadatadestructor_free(ptr, 0);
-    }
-    constructor() {
-        const ret = wasm.metadatadestructor_new();
-        this.__wbg_ptr = ret >>> 0;
-        MetadataDestructorFinalization.register(this, this.__wbg_ptr, this);
-        return this;
-    }
-    /**
-     * Create destructor with custom configuration
-     * @param {string} config_json
-     * @returns {MetadataDestructor}
-     */
-    static with_config(config_json) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(config_json, wasm.__wbindgen_export_2, wasm.__wbindgen_export_3);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.metadatadestructor_with_config(retptr, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return MetadataDestructor.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Set security level (0=Low, 1=Medium, 2=High)
-     * @param {number} _level
-     */
-    set_security_level(_level) {
-        wasm.metadatadestructor_set_security_level(this.__wbg_ptr, _level);
-    }
-    /**
-     * Enable or disable force mode
-     * @param {boolean} force
-     */
-    set_force_mode(force) {
-        wasm.metadatadestructor_set_force_mode(this.__wbg_ptr, force);
-    }
-    /**
-     * Set number of overwrite passes
-     * @param {number} passes
-     */
-    set_overwrite_passes(passes) {
-        wasm.metadatadestructor_set_overwrite_passes(this.__wbg_ptr, passes);
-    }
-    /**
-     * Destroy a JSON metadata file
-     * @param {string} file_path
-     * @param {number} security_level
-     * @returns {string}
-     */
-    destroy_file(file_path, security_level) {
-        let deferred3_0;
-        let deferred3_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(file_path, wasm.__wbindgen_export_2, wasm.__wbindgen_export_3);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.metadatadestructor_destroy_file(retptr, this.__wbg_ptr, ptr0, len0, security_level);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr2 = r0;
-            var len2 = r1;
-            if (r3) {
-                ptr2 = 0; len2 = 0;
-                throw takeObject(r2);
-            }
-            deferred3_0 = ptr2;
-            deferred3_1 = len2;
-            return getStringFromWasm0(ptr2, len2);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export_1(deferred3_0, deferred3_1, 1);
-        }
-    }
-    /**
-     * Get current configuration as JSON
-     * @returns {string}
-     */
-    get_config() {
-        let deferred2_0;
-        let deferred2_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.metadatadestructor_get_config(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr1 = r0;
-            var len1 = r1;
-            if (r3) {
-                ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
-            }
-            deferred2_0 = ptr1;
-            deferred2_1 = len1;
-            return getStringFromWasm0(ptr1, len1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export_1(deferred2_0, deferred2_1, 1);
-        }
-    }
-}
-if (Symbol.dispose) MetadataDestructor.prototype[Symbol.dispose] = MetadataDestructor.prototype.free;
-
 const TextDestructorFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_textdestructor_free(ptr >>> 0, 1));
@@ -735,14 +596,14 @@ export class TextDestructor {
      * @param {number} passes
      */
     set_overwrite_passes(passes) {
-        wasm.metadatadestructor_set_overwrite_passes(this.__wbg_ptr, passes);
+        wasm.textdestructor_set_overwrite_passes(this.__wbg_ptr, passes);
     }
     /**
      * Enable or disable verification between passes
      * @param {boolean} verify
      */
     set_verify_hash(verify) {
-        wasm.metadatadestructor_set_force_mode(this.__wbg_ptr, verify);
+        wasm.textdestructor_set_verify_hash(this.__wbg_ptr, verify);
     }
     /**
      * Destroy a text file

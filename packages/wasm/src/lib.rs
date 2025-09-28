@@ -13,16 +13,7 @@ pub mod algorithms;
 // RE-EXPORTS FOR CONVENIENCE
 // ============================================================================
 
-// Re-export algorithms for direct access
-pub use algorithms::metadata_dump::{
-    destroy_json_metadata,
-    SecurityLevel as MetadataSecurityLevel,
-    DestroyConfig as MetadataDestroyConfig,
-    DestructionReport as MetadataDestructionReport,
-    DestructionError as MetadataDestructionError,
-    PhaseStatus,
-    PhaseMetric,
-};
+// Note: metadata_dump not used - removed for cleaner build
 
 pub use algorithms::text_dump_a::{
     LinguisticDestructionBuilder,
@@ -79,11 +70,7 @@ pub fn init() {
 // HIGH-LEVEL WASM API
 // ============================================================================
 
-/// WASM-friendly wrapper for JSON metadata destruction
-#[wasm_bindgen]
-pub struct MetadataDestructor {
-    config: MetadataDestroyConfig,
-}
+// MetadataDestructor removed - not used
 
 /// WASM-friendly wrapper for text file destruction
 #[wasm_bindgen]
@@ -91,67 +78,7 @@ pub struct TextDestructor {
     config: TextDestroyConfig,
 }
 
-#[wasm_bindgen]
-impl MetadataDestructor {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> MetadataDestructor {
-        MetadataDestructor {
-            config: MetadataDestroyConfig::default(),
-        }
-    }
-
-    /// Create destructor with custom configuration
-    #[wasm_bindgen]
-    pub fn with_config(config_json: &str) -> Result<MetadataDestructor, JsValue> {
-        let config: MetadataDestroyConfig = serde_json::from_str(config_json)
-            .map_err(|e| JsValue::from_str(&format!("Invalid config: {}", e)))?;
-        
-        Ok(MetadataDestructor { config })
-    }
-
-    /// Set security level (0=Low, 1=Medium, 2=High)
-    #[wasm_bindgen]
-    pub fn set_security_level(&mut self, _level: u8) {
-        // Note: security level will be passed to destroy method
-    }
-
-    /// Enable or disable force mode
-    #[wasm_bindgen]
-    pub fn set_force_mode(&mut self, force: bool) {
-        self.config.force = force;
-    }
-
-    /// Set number of overwrite passes
-    #[wasm_bindgen]
-    pub fn set_overwrite_passes(&mut self, passes: u8) {
-        self.config.overwrite_passes = Some(passes);
-    }
-
-    /// Destroy a JSON metadata file
-    #[wasm_bindgen]
-    pub fn destroy_file(&self, file_path: &str, security_level: u8) -> Result<String, JsValue> {
-        let security = match security_level {
-            0 => MetadataSecurityLevel::Low,
-            1 => MetadataSecurityLevel::Medium,
-            _ => MetadataSecurityLevel::High,
-        };
-
-        let path = Path::new(file_path);
-        
-        match destroy_json_metadata(path, security, Some(self.config.clone())) {
-            Ok(report) => serde_json::to_string(&report)
-                .map_err(|e| JsValue::from_str(&format!("Report serialization error: {}", e))),
-            Err(e) => Err(JsValue::from_str(&format!("Destruction failed: {}", e))),
-        }
-    }
-
-    /// Get current configuration as JSON
-    #[wasm_bindgen]
-    pub fn get_config(&self) -> Result<String, JsValue> {
-        serde_json::to_string(&self.config)
-            .map_err(|e| JsValue::from_str(&format!("Config serialization error: {}", e)))
-    }
-}
+// MetadataDestructor implementation removed - not used
 
 #[wasm_bindgen]
 impl TextDestructor {
@@ -310,11 +237,8 @@ impl EncryptionRegistry {
     pub fn get_available_algorithms() -> Vec<JsValue> {
         vec![
             JsValue::from_str("text_dump_a"),      // 0: Matches AlgorithmSelector index 0
-            JsValue::from_str("metadata_dump"),    // 1: Matches AlgorithmSelector index 1  
-            JsValue::from_str("crypto_wipe"),      // 2: Matches AlgorithmSelector index 2
-            JsValue::from_str("secure_shred"),     // 3: Matches AlgorithmSelector index 3
-            JsValue::from_str("quantum_safe"),     // 4: Matches AlgorithmSelector index 4
-            // Additional algorithms for direct use
+            JsValue::from_str("text_dump_b"),      // 1: Matches AlgorithmSelector index 1
+            // Additional algorithms for direct use (not in AlgorithmSelector)
             JsValue::from_str("aes256_ecb"),
             JsValue::from_str("aes256_cbc"),
             JsValue::from_str("aes256_ctr"),
@@ -368,14 +292,7 @@ impl EncryptionRegistry {
                 "features": ["frequency_analysis", "entropy_maximization", "unicode_aware"],
                 "use_cases": ["sensitive_text", "multilingual_content", "statistical_obfuscation"]
             }),
-            "metadata_dump" => serde_json::json!({
-                "name": "metadata_dump",
-                "description": "JSON metadata secure destruction",
-                "type": "destruction",
-                "security_levels": ["Low", "Medium", "High"],
-                "features": ["json_parsing", "key_sanitization", "tamper_detection"],
-                "use_cases": ["metadata_files", "configuration", "sensitive_json"]
-            }),
+            // metadata_dump removed - not used
             "frequency_flattening" => serde_json::json!({
                 "name": "frequency_flattening",
                 "description": "Advanced frequency analysis and flattening",
@@ -401,12 +318,12 @@ impl EncryptionRegistry {
     #[wasm_bindgen]
     pub fn is_algorithm_available(algorithm_name: &str) -> bool {
         matches!(algorithm_name, 
-            // AlgorithmSelector algorithms (primary)
-            "text_dump_a" | "metadata_dump" | "crypto_wipe" | "secure_shred" | "quantum_safe" |
+            // AlgorithmSelector algorithms (implemented)
+            "text_dump_a" | "text_dump_b" |
             // Additional encryption algorithms
             "aes256_ecb" | "aes256_cbc" | "aes256_ctr" |
             // Legacy algorithms
-            "text_dump_b" | "frequency_flattening" | "linguistic_destruction"
+            "frequency_flattening" | "linguistic_destruction"
         )
     }
 
@@ -415,10 +332,7 @@ impl EncryptionRegistry {
     pub fn get_algorithm_by_index(index: u32) -> Option<String> {
         match index {
             0 => Some("text_dump_a".to_string()),
-            1 => Some("metadata_dump".to_string()),
-            2 => Some("crypto_wipe".to_string()),
-            3 => Some("secure_shred".to_string()),
-            4 => Some("quantum_safe".to_string()),
+            1 => Some("text_dump_b".to_string()),
             _ => None,
         }
     }
@@ -472,18 +386,14 @@ impl DynamicEncryption {
     #[wasm_bindgen]
     pub fn encrypt(&self, data: &[u8]) -> Result<Vec<u8>, JsValue> {
         match self.current_algorithm.as_str() {
-            // AlgorithmSelector algorithms (primary)
+            // AlgorithmSelector algorithms (implemented)
             "text_dump_a" => self.encrypt_text_dump_a(data),
-            "metadata_dump" => self.encrypt_metadata_dump(data),
-            "crypto_wipe" => self.encrypt_crypto_wipe(data),
-            "secure_shred" => self.encrypt_secure_shred(data),
-            "quantum_safe" => self.encrypt_quantum_safe(data),
+            "text_dump_b" => self.encrypt_text_dump_b(data),
             // Additional encryption algorithms
             "aes256_ecb" => self.encrypt_aes256_ecb(data),
             "aes256_cbc" => self.encrypt_aes256_cbc(data),
             "aes256_ctr" => self.encrypt_aes256_ctr(data),
             // Legacy algorithms
-            "text_dump_b" => self.encrypt_text_dump_b(data),
             "frequency_flattening" => self.encrypt_frequency_flattening(data),
             "linguistic_destruction" => self.encrypt_linguistic_destruction(data),
             _ => Err(JsValue::from_str(&format!("Algorithm not implemented: {}", self.current_algorithm)))
@@ -625,21 +535,7 @@ impl DynamicEncryption {
         Ok(result)
     }
 
-    /// Metadata dump algorithm
-    fn encrypt_metadata_dump(&self, data: &[u8]) -> Result<Vec<u8>, JsValue> {
-        // Create metadata destructor
-        let destructor = MetadataDestructor::new();
-        
-        // For in-memory processing, apply simple obfuscation
-        let mut result = data.to_vec();
-        
-        // Apply metadata-specific transformations
-        for (i, byte) in result.iter_mut().enumerate() {
-            *byte = byte.wrapping_add((i % 256) as u8);
-        }
-        
-        Ok(result)
-    }
+    // metadata_dump removed - not used
 
     /// Frequency flattening algorithm
     fn encrypt_frequency_flattening(&self, data: &[u8]) -> Result<Vec<u8>, JsValue> {
@@ -689,7 +585,7 @@ impl DynamicEncryption {
         Ok(result)
     }
 
-    /// Crypto wipe algorithm (AlgorithmSelector index 2)
+    /// Crypto wipe algorithm (NOT IMPLEMENTED - placeholder only)
     fn encrypt_crypto_wipe(&self, data: &[u8]) -> Result<Vec<u8>, JsValue> {
         // Advanced cryptographic overwrite algorithm
         let mut result = data.to_vec();
@@ -708,7 +604,7 @@ impl DynamicEncryption {
         Ok(result)
     }
 
-    /// Secure shred algorithm (AlgorithmSelector index 3)
+    /// Secure shred algorithm (NOT IMPLEMENTED - placeholder only)
     fn encrypt_secure_shred(&self, data: &[u8]) -> Result<Vec<u8>, JsValue> {
         // Multi-pass shredding algorithm
         let mut result = data.to_vec();
@@ -732,7 +628,7 @@ impl DynamicEncryption {
         Ok(result)
     }
 
-    /// Quantum safe algorithm (AlgorithmSelector index 4)
+    /// Quantum safe algorithm (NOT IMPLEMENTED - placeholder only)
     fn encrypt_quantum_safe(&self, data: &[u8]) -> Result<Vec<u8>, JsValue> {
         // Quantum-resistant encryption (placeholder implementation)
         let mut result = data.to_vec();
@@ -773,23 +669,7 @@ pub fn get_available_algorithms() -> Vec<JsValue> {
 #[wasm_bindgen]
 pub fn get_algorithm_info(algorithm_name: &str) -> Result<String, JsValue> {
     match algorithm_name {
-        "metadata_dump" => {
-            let info = serde_json::json!({
-                "name": "metadata_dump",
-                "description": "Secure JSON metadata file destruction with 5-phase algorithm",
-                "version": "1.0.0",
-                "supported_file_types": [".metadata.json"],
-                "security_levels": ["Low", "Medium", "High"],
-                "features": [
-                    "5-phase destruction algorithm",
-                    "Cryptographic sanitization",
-                    "Tamper-evident audit trails",
-                    "Platform risk detection",
-                    "Streaming mode for large files"
-                ]
-            });
-            Ok(info.to_string())
-        }
+        // metadata_dump removed - not used
         "text_dump_a" => {
             let info = serde_json::json!({
                 "name": "text_dump_a",
@@ -877,11 +757,7 @@ pub fn get_recommended_algorithm(file_path: &str) -> Option<String> {
 #[wasm_bindgen]
 pub fn validate_algorithm_config(algorithm_name: &str, config_json: &str) -> Result<bool, JsValue> {
     match algorithm_name {
-        "metadata_dump" => {
-            let _config: MetadataDestroyConfig = serde_json::from_str(config_json)
-                .map_err(|e| JsValue::from_str(&format!("Invalid metadata_dump config: {}", e)))?;
-            Ok(true)
-        }
+        // metadata_dump removed - not used
         "text_dump_a" => {
             let _config: TextDestroyConfig = serde_json::from_str(config_json)
                 .map_err(|e| JsValue::from_str(&format!("Invalid text_dump_a config: {}", e)))?;

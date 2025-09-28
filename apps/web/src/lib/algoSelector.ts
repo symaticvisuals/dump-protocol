@@ -21,10 +21,7 @@ interface PythPriceData {
 export class AlgorithmSelector {
   private static readonly ALGORITHMS = [
     "text_dump_a",      // 0: Text file destruction with linguistic pattern removal
-    "metadata_dump",    // 1: JSON metadata destruction
-    "crypto_wipe",      // 2: Future: Cryptographic overwrite algorithm
-    "secure_shred",     // 3: Future: Multi-pass shredding algorithm
-    "quantum_safe"      // 4: Future: Quantum-resistant destruction
+    "text_dump_b"       // 1: Character frequency flattening algorithm
   ];
 
   /**
@@ -48,31 +45,49 @@ export class AlgorithmSelector {
 
   /**
    * Get verifiable randomness from Pyth Network price feeds
+   * Enhanced with better error handling and timeout protection
    */
   private static async getRandomnessFromPyth(): Promise<AlgorithmSelectionResult | null> {
     try {
-      // Use BTC/USD price feed as entropy source
-      // In production, you might want to use multiple feeds for more entropy
-      const response = await fetch('/api/pyth-random');
+      console.log('🔮 Attempting Pyth Network randomness...');
+      
+      // Use BTC/USD price feed as entropy source with timeout protection
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+      
+      const response = await fetch('/api/pyth-random', {
+        signal: controller.signal,
+        headers: {
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache'
+        }
+      });
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
-        throw new Error(`Pyth API failed: ${response.status}`);
+        const errorText = await response.text().catch(() => 'Unknown error');
+        throw new Error(`Pyth API failed: ${response.status} - ${errorText}`);
       }
 
       const data: PythPriceData = await response.json();
       
+      // Validate response data
+      if (!data.price || !data.publishTime) {
+        throw new Error('Invalid Pyth response: missing price or publishTime');
+      }
+      
       // Use price and publish time as entropy sources
-      const priceEntropy = parseInt(data.price.slice(-6), 10); // Last 6 digits of price
+      const priceEntropy = parseInt(data.price.slice(-6), 10) || 0; // Last 6 digits of price
       const timeEntropy = data.publishTime % 1000000; // Last 6 digits of timestamp
       
       // Combine entropy sources for randomness verification
       const combinedEntropy = priceEntropy + timeEntropy;
       
-      // Force index 1 since text_dump_a is the only implemented algorithm
-      // In production, this would use: combinedEntropy % this.ALGORITHMS.length
-      const algorithmIndex = 1;
+      // Use actual randomness now that we have multiple algorithms implemented
+      const algorithmIndex = combinedEntropy % this.ALGORITHMS.length;
 
-      console.log(`🔮 Pyth Randomness - Price: ${data.price}, Time: ${data.publishTime}, Index: ${algorithmIndex}`);
+      console.log(`✅ Pyth Success - Price: ${data.price}, Time: ${data.publishTime}, Index: ${algorithmIndex} (${this.ALGORITHMS[algorithmIndex]})`);
 
       return {
         algorithmIndex,
@@ -82,24 +97,25 @@ export class AlgorithmSelector {
         source: 'pyth'
       };
     } catch (error) {
-      console.error('Pyth randomness generation failed:', error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.warn(`⚠️ Pyth failed: ${errorMessage} - Using fallback randomness`);
       return null;
     }
   }
 
   /**
    * Fallback randomness using Web Crypto API
-   * Always uses index 1 (text_dump_a) as it's the only available algorithm
+   * Uses actual randomness to select from available algorithms
    */
   private static async getFallbackRandomness(): Promise<AlgorithmSelectionResult> {
     const array = new Uint32Array(1);
     crypto.getRandomValues(array);
     
     const randomValue = array[0];
-    // Force index 1 since text_dump_a is the only implemented algorithm
-    const algorithmIndex = 1;
+    // Use actual randomness now that we have multiple algorithms implemented
+    const algorithmIndex = randomValue % this.ALGORITHMS.length;
 
-    console.log(`🎲 Fallback Randomness - Value: ${randomValue}, Using Index: ${algorithmIndex} (text_dump_a)`);
+    console.log(`🎲 Fallback Randomness Active - Value: ${randomValue}, Selected Index: ${algorithmIndex} (${this.ALGORITHMS[algorithmIndex]})`);
 
     return {
       algorithmIndex,
