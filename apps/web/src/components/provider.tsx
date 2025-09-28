@@ -1,50 +1,55 @@
 "use client";
 
-import '@rainbow-me/rainbowkit/styles.css';
-import { RainbowKitProvider, getDefaultConfig } from '@rainbow-me/rainbowkit';
-import { WagmiProvider } from 'wagmi';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defineChain } from 'viem';
-import React from 'react';
+// IMP START - Setup Web3Auth Provider
+import { Web3AuthProvider, type Web3AuthContextConfig } from "@web3auth/modal/react";
+import { IWeb3AuthState, WEB3AUTH_NETWORK } from "@web3auth/modal";
+// IMP END - Setup Web3Auth Provider
+// IMP START - Setup Wagmi Provider
+import { WagmiProvider } from "@web3auth/modal/react/wagmi";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import React from "react";
 
 
 
+// IMP START - Dashboard Registration
+const clientId = process.env.NEXT_PUBLIC_WALLET_CLIENT_ID; // get from https://dashboard.web3auth.io
+// IMP END - Dashboard Registration
+
+// IMP START - Setup Wagmi Provider
 const queryClient = new QueryClient();
+// IMP END - Setup Wagmi Provider
+ 
+// IMP START - Config
+const web3AuthContextConfig: Web3AuthContextConfig = {
+    web3AuthOptions: {
+      clientId: clientId ?? "",
+      web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
+        // IMP START - SSR
+      ssr: true,
+      // IMP END - SSR
+    }
+  };
+// IMP END - Config
 
-// Define Monad Testnet chain
-const monadTestnet = defineChain({
-  id: 10143,
-  name: 'Monad Testnet',
-  nativeCurrency: {
-    decimals: 18,
-    name: 'Monad',
-    symbol: 'MON',
-  },
-  rpcUrls: {
-    default: { http: ['https://10143.rpc.thirdweb.com'] },
-  },
-  blockExplorers: {
-    default: { name: 'Monad Explorer', url: 'https://testnet.monadexplorer.com' },
-  },
-  testnet: true,
-});
-
-// RainbowKit config with Monad testnet
-const config = getDefaultConfig({
-  appName: 'SecureDump Universal',
-  projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || 'YOUR_PROJECT_ID',
-  chains: [monadTestnet],
-  ssr: true,
-});
-
-export default function Provider({ children }: { children: React.ReactNode }) {
+// IMP START - SSR
+export default function Provider({ children, web3authInitialState }: 
+  { children: React.ReactNode, web3authInitialState: IWeb3AuthState | undefined }) {
+// IMP END - SSR
   return (
-    <WagmiProvider config={config}>
+    // IMP START - Setup Web3Auth Provider
+    // IMP START - SSR
+    <Web3AuthProvider config={web3AuthContextConfig} initialState={web3authInitialState}>
+      {/* // IMP END - SSR */}
+      {/* // IMP END - Setup Web3Auth Provider */}
+      {/* // IMP START - Setup Wagmi Provider */}
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider>
-          {children}
-        </RainbowKitProvider>
+        <WagmiProvider>
+        {children}
+        </WagmiProvider>
       </QueryClientProvider>
-    </WagmiProvider>
+      {/*// IMP END - Setup Wagmi Provider */}
+      {/*// IMP START - Setup Web3Auth Provider */}
+    </Web3AuthProvider>
+    // IMP END - Setup Web3Auth Provider
   );
 }

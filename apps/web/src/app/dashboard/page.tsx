@@ -1,14 +1,20 @@
 "use client";
 
-import { Dashboard } from "@/components/dashboard";
-import { DataDumps } from "@/components/data-dumps";
-import { DumpProcess } from "@/components/dump-process";
+import {
+  Archive,
+  BarChart3,
+  Settings,
+  Upload,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { Navigation } from "@/components/navigation";
 import { Sidebar } from "@/components/sidebar";
+import { Dashboard } from "@/components/dashboard";
 import { Upload as UploadComponent } from "@/components/upload";
+import { DumpProcess } from "@/components/dump-process";
+import { DataDumps } from "@/components/data-dumps";
 import { useDataDump } from "@/hooks/use-data-dump";
-import { BarChart3, Settings, Upload } from "lucide-react";
-import { useEffect, useState } from "react";
+
 
 export default function DashboardPage() {
   const {
@@ -21,7 +27,7 @@ export default function DashboardPage() {
     handleClearFiles,
     handleStartDataDump,
   } = useDataDump();
-
+  
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeView, setActiveView] = useState("dashboard");
 
@@ -31,6 +37,7 @@ export default function DashboardPage() {
       setActiveView("dump-process");
     }
   }, [isDumpingInProgress]);
+
 
   const navigationItems = [
     {
@@ -46,12 +53,25 @@ export default function DashboardPage() {
       active: activeView === "upload",
       badge: files.length > 0 ? files.length.toString() : undefined,
     },
+    {
+      name: "Data Dumps",
+      href: "dumps",
+      icon: <Archive className="w-5 h-5" />,
+      active: activeView === "dumps",
+      badge: "1.2k",
+    },
   ];
+
+
 
   const renderContent = () => {
     switch (activeView) {
       case "dashboard":
-        return <Dashboard onNavigate={setActiveView} />;
+        return (
+          <Dashboard
+            onNavigate={setActiveView}
+          />
+        );
 
       case "upload":
         return (
@@ -76,7 +96,11 @@ export default function DashboardPage() {
         );
 
       case "dumps":
-        return <DataDumps onNavigateToUpload={() => setActiveView("upload")} />;
+        return (
+          <DataDumps
+            onNavigateToUpload={() => setActiveView("upload")}
+          />
+        );
 
       default:
         return (
@@ -115,6 +139,7 @@ export default function DashboardPage() {
       <div className="z-10 relative flex-1 overflow-y-auto">
         <div className="p-8">{renderContent()}</div>
       </div>
+
     </div>
   );
 }

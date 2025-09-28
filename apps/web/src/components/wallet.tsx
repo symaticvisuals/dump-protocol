@@ -1,7 +1,13 @@
-import { useConnectModal, useAccountModal, useChainModal } from '@rainbow-me/rainbowkit';
+import {
+  useWeb3AuthConnect,
+  useWeb3AuthDisconnect,
+  useWeb3AuthUser,
+} from "@web3auth/modal/react";
 import { useRouter } from "next/navigation";
 import React from "react";
-import { useAccount, useDisconnect } from "wagmi";
+// IMP START - Blockchain Calls
+import { useAccount } from "wagmi";
+// IMP END - Blockchain Calls
 import { Copy, ExternalLink, LogOut, User, Wallet } from "lucide-react";
 import { Button } from "./button";
 interface WalletProviderProps {
@@ -10,22 +16,60 @@ interface WalletProviderProps {
 
 function WalletProvider({ collapsed = false }: WalletProviderProps) {
   const router = useRouter();
-  
-  const { openConnectModal } = useConnectModal();
-  const { openAccountModal } = useAccountModal();
-  const { openChainModal } = useChainModal();
-  
-  const { address, isConnected, connector } = useAccount();
-  const { disconnect, isPending: disconnectLoading } = useDisconnect();
+
+  // IMP START - Login
+  const {
+    connect,
+    isConnected,
+    loading: connectLoading,
+    error: connectError,
+  } = useWeb3AuthConnect();
+  // IMP END - Login
+  // IMP START - Logout
+  const {
+    disconnect,
+    loading: disconnectLoading,
+    error: disconnectError,
+  } = useWeb3AuthDisconnect();
+  // IMP END - Logout
+  const { userInfo } = useWeb3AuthUser();
+  // IMP START - Blockchain Calls
+  const { address, connector } = useAccount();
+  // IMP END - Blockchain Calls
 
   // Handle logout and redirect to home
   const handleDisconnect = async () => {
     try {
-      disconnect();
+      await disconnect();
       router.push("/"); // Redirect to landing page on logout
     } catch (error) {
       console.error("Disconnect failed:", error);
     }
+  };
+
+  // Debug userInfo to see available properties
+  React.useEffect(() => {
+    if (userInfo) {
+      console.log("Web3Auth userInfo:", userInfo);
+      console.log("Available properties:", Object.keys(userInfo));
+    }
+  }, [userInfo]);
+
+  // Get profile image from various possible properties
+  const getProfileImage = (): string | null => {
+    if (!userInfo) return null;
+    const userInfoExtended = userInfo as Record<string, unknown>;
+    const imageUrl =
+      userInfo.profileImage ||
+      userInfoExtended.picture ||
+      userInfoExtended.avatar ||
+      userInfoExtended.image ||
+      userInfoExtended.profile_image ||
+      userInfoExtended.avatarUrl ||
+      null;
+
+    console.log("getProfileImage returning:", imageUrl);
+    return typeof imageUrl === "string" ? imageUrl : null;
   };
 
   const truncateAddress = (addr: string) =>
@@ -42,15 +86,40 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
   const loggedInView = collapsed ? (
     // Collapsed view - minimal display
     <div className="flex flex-col items-center space-y-2">
-      {/* Wallet Icon */}
+      {/* Profile Image or Wallet Icon */}
       <div
-        className="relative cursor-pointer"
-        title="Connected Wallet"
-        onClick={openAccountModal}
+        className="relative"
+        title={userInfo?.email || userInfo?.name || "Connected"}
       >
-        <div className="flex justify-center items-center bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-10 h-10">
-          <User className="w-5 h-5 text-white" />
-        </div>
+        {getProfileImage() ? (
+          <>
+            <img
+              src={getProfileImage() || ""}
+              alt="Profile"
+              crossOrigin="anonymous"
+              className="shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-10 h-10"
+              onLoad={() =>
+                console.log(
+                  "Profile image loaded successfully in collapsed view"
+                )
+              }
+              onError={(e) => {
+                console.log("Profile image failed to load:", getProfileImage());
+                (e.target as HTMLImageElement).style.display = "none";
+                const fallback = (e.target as HTMLImageElement)
+                  .nextElementSibling as HTMLElement;
+                if (fallback) fallback.style.display = "flex";
+              }}
+            />
+            <div className="hidden justify-center items-center bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-10 h-10">
+              <User className="w-5 h-5 text-white" />
+            </div>
+          </>
+        ) : (
+          <div className="flex justify-center items-center bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-10 h-10">
+            <User className="w-5 h-5 text-white" />
+          </div>
+        )}
 
         {/* Status indicator */}
         <div className="-right-1 -bottom-1 absolute bg-emerald-500 border-2 border-background rounded-full w-4 h-4 animate-pulse" />
@@ -67,6 +136,13 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
       >
         <LogOut className="w-4 h-4" />
       </Button>
+
+      {disconnectError && (
+        <div
+          className="bg-red-500 rounded-full w-2 h-2 animate-pulse"
+          title={disconnectError.message}
+        />
+      )}
     </div>
   ) : (
     // Expanded view - full display
@@ -76,18 +152,48 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
         <div className="space-y-4">
           {/* User Profile Section */}
           <div className="flex items-center gap-3">
-            <div 
-              className="flex justify-center items-center bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-12 h-12 cursor-pointer"
-              onClick={openAccountModal}
-            >
-              <User className="w-6 h-6 text-white" />
-            </div>
+            {getProfileImage() ? (
+              <>
+                <img
+                  src={getProfileImage() || ""}
+                  alt="Profile"
+                  crossOrigin="anonymous"
+                  className="shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-12 h-12"
+                  onLoad={() =>
+                    console.log(
+                      "Profile image loaded successfully in expanded view"
+                    )
+                  }
+                  onError={(e) => {
+                    console.log(
+                      "Profile image failed to load in expanded view:",
+                      getProfileImage()
+                    );
+                    (e.target as HTMLImageElement).style.display = "none";
+                    const fallback = (e.target as HTMLImageElement)
+                      .nextElementSibling as HTMLElement;
+                    if (fallback) fallback.style.display = "flex";
+                  }}
+                />
+                <div className="hidden justify-center items-center bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-12 h-12">
+                  <User className="w-6 h-6 text-white" />
+                </div>
+              </>
+            ) : (
+              <div className="flex justify-center items-center bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 shadow-lg rounded-full ring-2 ring-emerald-500/30 ring-offset-2 ring-offset-background w-12 h-12">
+                <User className="w-6 h-6 text-white" />
+              </div>
+            )}
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-emerald-900 dark:text-emerald-100 text-sm">
-                Connected Wallet
+                {userInfo?.email || userInfo?.name || "Web3 User"}
               </h3>
               <p className="text-emerald-700 dark:text-emerald-300 text-xs">
-                {connector?.name || "Wallet"} connected
+                {(userInfo as Record<string, unknown>)?.verifier
+                  ? `Authenticated via ${
+                      (userInfo as Record<string, unknown>).verifier
+                    }`
+                  : "Web3 Authenticated"}
               </p>
             </div>
             <div className="flex justify-center items-center bg-emerald-500 rounded-full w-3 h-3 animate-pulse" />
@@ -133,6 +239,12 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
           {disconnectLoading ? "Disconnecting..." : "Disconnect Wallet"}
         </span>
       </Button>
+
+      {disconnectError && (
+        <div className="bg-destructive/10 p-3 border border-destructive/20 rounded-lg">
+          <p className="text-destructive text-xs">{disconnectError.message}</p>
+        </div>
+      )}
     </div>
   );
 
@@ -144,13 +256,25 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
       </div>
 
       <Button
-        onClick={openConnectModal}
+        onClick={() => connect()}
+        disabled={connectLoading}
         size="sm"
         className="bg-gradient-to-r from-primary hover:from-primary/90 to-primary/90 hover:to-primary p-2 rounded-lg text-primary-foreground"
-        title="Connect Wallet"
+        title={connectLoading ? "Connecting..." : "Connect Wallet"}
       >
-        <Wallet className="w-4 h-4" />
+        {connectLoading ? (
+          <div className="border-2 border-white/30 border-t-white rounded-full w-4 h-4 animate-spin" />
+        ) : (
+          <Wallet className="w-4 h-4" />
+        )}
       </Button>
+
+      {connectError && (
+        <div
+          className="bg-red-500 rounded-full w-2 h-2 animate-pulse"
+          title={connectError.message}
+        />
+      )}
     </div>
   ) : (
     // Expanded view - full connect interface
@@ -172,18 +296,36 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
         </div>
 
         <Button
-          onClick={openConnectModal}
+          onClick={() => connect()}
+          disabled={connectLoading}
           className="group relative bg-gradient-to-r from-primary hover:from-primary/90 to-primary/90 hover:to-primary hover:shadow-lg hover:shadow-primary/20 px-8 py-3 rounded-xl overflow-hidden font-medium text-primary-foreground hover:scale-105 transition-all duration-300"
         >
           <span className="z-10 relative flex items-center gap-3">
-            <Wallet className="w-5 h-5" />
-            <span>Connect Wallet</span>
+            {connectLoading ? (
+              <>
+                <div className="border-2 border-white/30 border-t-white rounded-full w-4 h-4 animate-spin" />
+                <span>Connecting...</span>
+              </>
+            ) : (
+              <>
+                <Wallet className="w-5 h-5" />
+                <span>Connect Wallet</span>
+              </>
+            )}
           </span>
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          {!connectLoading && (
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          )}
         </Button>
+
+        {connectError && (
+          <div className="bg-destructive/10 p-3 border border-destructive/20 rounded-lg">
+            <p className="text-destructive text-sm">{connectError.message}</p>
+          </div>
+        )}
       </div>
 
-      {/* RainbowKit Info */}
+      {/* Web3Auth Info */}
       <div className="bg-gradient-to-r from-blue-50 dark:from-blue-900/20 to-blue-100 dark:to-blue-900/10 p-4 border border-blue-200 dark:border-blue-800/30 rounded-xl">
         <div className="flex items-center gap-3">
           <div className="flex justify-center items-center bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg w-8 h-8">
@@ -191,10 +333,10 @@ function WalletProvider({ collapsed = false }: WalletProviderProps) {
           </div>
           <div className="flex-1 min-w-0">
             <h4 className="font-medium text-blue-900 dark:text-blue-100 text-sm">
-              Powered by RainbowKit
+              Powered by Web3Auth
             </h4>
             <p className="text-blue-700 dark:text-blue-300 text-xs">
-              Best-in-class wallet connection experience
+              Secure, non-custodial wallet authentication
             </p>
           </div>
         </div>

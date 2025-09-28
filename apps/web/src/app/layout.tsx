@@ -3,7 +3,9 @@ import { ThemeProvider } from "next-themes";
 import { Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
 import "./globals.css";
+import { cookieToWeb3AuthState } from "@web3auth/modal";
 import Provider from "@/components/provider";
+import { headers } from "next/headers";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -17,11 +19,13 @@ export const metadata: Metadata = {
   keywords: ["blockchain", "security", "data deletion", "compliance", "GDPR", "cryptographic proof", "web3"],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headersList = await headers();
+  const web3authInitialState = cookieToWeb3AuthState(headersList.get('cookie'));
   return (
     <html lang="en" suppressHydrationWarning>
       <body
@@ -30,7 +34,7 @@ export default function RootLayout({
           inter.variable
         )}
       >
-        <Provider>
+        <Provider web3authInitialState={web3authInitialState}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

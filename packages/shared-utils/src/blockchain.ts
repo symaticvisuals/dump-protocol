@@ -13,17 +13,6 @@ export interface NetworkConfig {
 }
 
 export const SUPPORTED_NETWORKS: Record<number, NetworkConfig> = {
-  10143: {
-    chainId: 10143,
-    name: 'Monad Testnet',
-    rpcUrl: 'https://10143.rpc.thirdweb.com',
-    blockExplorer: 'https://testnet.monadexplorer.com',
-    nativeCurrency: {
-      name: 'MON',
-      symbol: 'MON',
-      decimals: 18
-    }
-  },
   80001: {
     chainId: 80001,
     name: 'Polygon Mumbai Testnet',

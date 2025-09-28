@@ -1,8 +1,5 @@
 "use client";
 
-import { Button } from "@/components/button";
-import { StatsCard } from "@/components/stats-card";
-import { useStats } from "@/hooks/use-stats";
 import {
   Activity,
   Archive,
@@ -14,6 +11,9 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
+import { Button } from "@/components/button";
+import { StatsCard } from "@/components/stats-card";
+import { useStats } from "@/hooks/use-stats";
 
 interface DashboardProps {
   onNavigate: (view: string) => void;
@@ -137,7 +137,8 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   <div>
                     <p className="font-medium text-sm">{dump.name}</p>
                     <p className="text-muted-foreground text-xs">
-                      {dump.size} • {new Date(dump.uploadedAt).toLocaleString()}
+                      {dump.size} •{" "}
+                      {new Date(dump.uploadedAt).toLocaleString()}
                     </p>
                   </div>
                 </div>
@@ -208,6 +209,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               >
                 <Upload className="mr-2 w-4 h-4" />
                 Upload New Data
+              </Button>
+              <Button
+                variant="outline"
+                className="justify-start w-full"
+                onClick={() => onNavigate("dumps")}
+              >
+                <Archive className="mr-2 w-4 h-4" />
+                View All Dumps
               </Button>
             </div>
           </div>
