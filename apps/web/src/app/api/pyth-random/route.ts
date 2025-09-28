@@ -36,7 +36,6 @@ interface ApiResponse {
   source: "pyth";
   timestamp: string;
 }
-
 export async function GET(): Promise<NextResponse> {
   try {
     console.log("Fetching randomness from Pyth Network...");
