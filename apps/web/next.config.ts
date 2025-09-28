@@ -77,6 +77,9 @@ const nextConfig: NextConfig = {
         fs: false,
         path: false,
         crypto: false,
+        // Additional fallbacks for Web3 libraries
+        '@react-native-async-storage/async-storage': false,
+        'pino-pretty': false,
       };
 
       // Handle FFmpeg dynamic imports properly
@@ -98,6 +101,9 @@ const nextConfig: NextConfig = {
           message: /Critical dependency/,
         },
         /Module not found: Can't resolve '<dynamic>'/,
+        // Ignore Web3 library warnings
+        /Can't resolve '@react-native-async-storage\/async-storage'/,
+        /Can't resolve 'pino-pretty'/,
       ];
 
       // Handle ESM modules properly

@@ -1934,10 +1934,10 @@ export class MetadataExtractor {
     if (this._ffmpeg) return this._ffmpeg;
 
     try {
-      // Use UMD build to avoid ESM worker dynamic import issues in bundlers
+      // Use standard import - webpack config will handle the resolution
       const mod = await import(
-        /* webpackChunkName: "ffmpeg-umd" */
-        "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
+        /* webpackChunkName: "ffmpeg" */
+        "@ffmpeg/ffmpeg"
       );
 
       // Try new API first (v0.12+)
@@ -1989,8 +1989,8 @@ export class MetadataExtractor {
     let fetchFileFn: FetchFileFn;
     try {
       const legacy = (await import(
-        /* webpackChunkName: "ffmpeg-umd" */
-        "@ffmpeg/ffmpeg/dist/umd/ffmpeg.js"
+        /* webpackChunkName: "ffmpeg" */
+        "@ffmpeg/ffmpeg"
       )) as unknown as FFmpegModule;
       fetchFileFn = legacy.fetchFile || this.createFallbackFetchFile();
     } catch {
