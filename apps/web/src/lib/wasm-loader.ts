@@ -38,9 +38,7 @@ export async function loadWasm(): Promise<WasmGlueModule> {
   if (typeof window === "undefined") {
     throw new Error("WASM can only be loaded in the browser");
   }
-  // Dynamically import from public path at runtime; bundler should not rewrite
-  // Dynamic import from a public path; instruct bundlers not to rewrite it.
-  // Import from the public WASM directory
+
   const mod = (await import(
     /* webpackIgnore: true */ "/wasm/wasm.js"
   )) as unknown as WasmGlueModule;
