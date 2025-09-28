@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "node scripts/copy-wasm.js && next dev --turbopack",
     "prebuild": "mkdir -p public/wasm public/ffmpeg && if [ -d ../../packages/wasm/pkg ]; then cp -R ../../packages/wasm/pkg/* public/wasm/ 2>/dev/null || true; fi; if [ -d node_modules/@ffmpeg/core/dist ]; then for f in ffmpeg-core.js ffmpeg-core.wasm ffmpeg-core.worker.js; do if [ -f node_modules/@ffmpeg/core/dist/$f ]; then cp node_modules/@ffmpeg/core/dist/$f public/ffmpeg/ 2>/dev/null || true; fi; done; fi",
     "build": "next build",
     "start": "next start",
